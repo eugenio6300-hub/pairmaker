@@ -193,3 +193,5 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0 6px; }
 .pcbox .bar { margin-top: 0; }
 .pcbox .btn { flex: 1; }
 .btn:disabled { opacity: .45; cursor: default; }
+
+.missing { padding: 12px 16px; background: #c92a2a; color: #fff; font-weight: 600; }

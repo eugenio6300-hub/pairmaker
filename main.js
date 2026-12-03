@@ -25,7 +25,19 @@
     const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (ghost ? ' ghost' : ''); b.textContent = text; b.onclick = fn; return b;
   }
 
+  // 빠진 파일이 있으면 화면에 알려 줌 (GitHub에 일부 파일만 올렸을 때)
+  function checkFiles() {
+    const need = { 'state.js': PM.TYPES, 'grid.js': PM.initGrid, 'templates.js': PM.STYLES, 'inspector.js': PM.renderInspector, 'export.js': PM.exportPNG };
+    const miss = Object.keys(need).filter(k => !need[k]);
+    if (!miss.length) return true;
+    const d = document.createElement('div'); d.className = 'missing';
+    d.textContent = '파일이 빠졌거나 예전 버전입니다: ' + miss.join(', ') + ' — 저장소에 9개 파일(특히 index.html)을 모두 다시 올려 주세요.';
+    document.body.prepend(d);
+    return false;
+  }
+
   PM.init = function () {
+    if (!checkFiles()) return;
     if (!PM.restore()) PM.load(PM.demo());
     PM.hist = []; PM.hi = -1;
     PM.initGrid(); PM.initFile();
