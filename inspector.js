@@ -14,50 +14,60 @@ window.PM = window.PM || {};
     (kids || []).forEach(c => e.appendChild(c));
     return e;
   }
-  const row = (label, ctrl) => h('label', { class: 'row' }, [h('span', { text: label }), ctrl]);
-  const live = b => { PM.renderBlocks(); PM.commitSoon(); };
+  const row = (label, ctrl) => h('div', { class: 'row' }, [h('span', { text: label }), ctrl]);
+  const live = () => { PM.layout(); PM.renderBlocks(); PM.commitSoon(); };
 
-  function colorIn(b, key, label) {
-    const i = h('input', { type: 'color', value: b[key] });
-    i.addEventListener('input', () => { b[key] = i.value; live(b); });
-    return row(label, i);
+  // 팔레트 줄: 현재 테마 색 + 최근에 쓴 색
+  function swatchColors() {
+    const t = PM.theme(PM.state.theme) || PM.THEMES[0];
+    const th = [t.accent, t.border, t.text, t.fill, t.fill2, t.bg];
+    return { th: th.filter((c, i) => th.indexOf(c) === i), recent: PM.palette };
   }
-  function rangeIn(b, key, label, min, max) {
-    const i = h('input', { type: 'range', min, max, step: 1, value: b[key] });
-    const out = h('output', { text: b[key] });
-    i.addEventListener('input', () => { b[key] = +i.value; out.textContent = i.value; live(b); });
+
+  function colorIn(obj, key, label) {
+    const i = h('input', { type: 'color', value: obj[key] });
+    const strip = h('div', { class: 'sw', hidden: true });
+    const paint = () => {
+      strip.innerHTML = '';
+      const { th, recent } = swatchColors();
+      const add = c => strip.appendChild(h('button', {
+        type: 'button', class: 'sq', title: c, style: 'background:' + c,
+        onclick: () => { obj[key] = c; i.value = c; live(); PM.useColor(c); PM.commit(); }
+      }));
+      th.forEach(add);
+      if (recent.length) { strip.appendChild(h('span', { class: 'sep' })); recent.forEach(add); }
+    };
+    const tgl = h('button', { type: 'button', class: 'sw-t', text: '팔레트', onclick: () => { if (strip.hidden) paint(); strip.hidden = !strip.hidden; } });
+    i.addEventListener('input', () => { obj[key] = i.value; live(); });
+    i.addEventListener('change', () => { PM.useColor(i.value); PM.commit(); });
+    return h('div', null, [row(label, h('span', { class: 'rng' }, [tgl, i])), strip]);
+  }
+  function rangeIn(obj, key, label, min, max) {
+    const i = h('input', { type: 'range', min, max, step: 1, value: obj[key] });
+    const out = h('output', { text: obj[key] });
+    i.addEventListener('input', () => { obj[key] = +i.value; out.textContent = i.value; live(); });
     return row(label, h('span', { class: 'rng' }, [i, out]));
   }
   function toggle(b, key, text, cls) {
     const t = h('button', { type: 'button', class: 'tg ' + (cls || '') + (b[key] ? ' on' : ''), text });
-    t.addEventListener('click', () => { b[key] = !b[key]; t.classList.toggle('on', b[key]); live(b); });
+    t.addEventListener('click', () => { b[key] = !b[key]; t.classList.toggle('on', b[key]); live(); });
     return t;
   }
 
   PM.renderInspector = function () {
     const box = $('inspector'); box.innerHTML = '';
     const b = PM.get(PM.sel);
-    if (!b) {
-      box.appendChild(h('h2', { text: '사용 방법' }));
-      box.appendChild(h('ol', { class: 'help' }, [
-        h('li', { text: '격자를 드래그해서 칸을 고릅니다.' }),
-        h('li', { text: '나타난 목록에서 블록 종류를 고릅니다.' }),
-        h('li', { text: '블록을 눌러 이 패널에서 꾸밉니다.' }),
-        h('li', { text: '블록은 끌어서 옮기고, 오른쪽 아래 점으로 크기를 바꿉니다.' })
-      ]));
-      box.appendChild(h('p', { class: 'note', text: 'Ctrl+Z 실행 취소, Delete 블록 삭제. 이미지와 컬러 블록은 두 번 누르면(더블클릭·더블탭) 사진을 넣을 수 있습니다.' }));
-      return;
-    }
+    if (!b) { globalPanel(box); return; }
     const t = PM.TYPES[b.type];
     box.appendChild(h('h2', { text: t.label }));
 
     if (t.kind === 'text') {
       const ta = h('textarea', { value: b.text, rows: 4, placeholder: '텍스트를 입력하세요' });
-      ta.addEventListener('input', () => { b.text = ta.value; live(b); });
+      ta.addEventListener('input', () => { b.text = ta.value; live(); });
       box.appendChild(ta);
       const al = h('div', { class: 'seg' }, ['left', 'center', 'right'].map((a, i) => {
         const bt = h('button', { type: 'button', class: b.align === a ? 'on' : '', text: ['왼쪽', '가운데', '오른쪽'][i] });
-        bt.addEventListener('click', () => { b.align = a; al.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === bt)); live(b); });
+        bt.addEventListener('click', () => { b.align = a; al.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === bt)); live(); });
         return bt;
       }));
       box.appendChild(al);
@@ -66,7 +76,7 @@ window.PM = window.PM || {};
       box.appendChild(colorIn(b, 'color', '글자 색'));
       const hl = h('input', { type: 'color', value: b.hl || '#ffec99' });
       const on = h('input', { type: 'checkbox', checked: !!b.hl });
-      const upd = () => { b.hl = on.checked ? hl.value : ''; live(b); };
+      const upd = () => { b.hl = on.checked ? hl.value : ''; live(); };
       hl.addEventListener('input', upd); on.addEventListener('change', upd);
       box.appendChild(row('형광펜', h('span', { class: 'rng' }, [on, hl])));
     }
@@ -80,15 +90,16 @@ window.PM = window.PM || {};
       const r = h('input', { type: 'range', min: 1, max: 8, step: 1, value: b.count });
       const out = h('output', { text: b.count });
       const chips = h('div', { class: 'chips' });
-      const paint = () => { chips.innerHTML = ''; b.colors.slice(0, b.count).forEach(c => chips.appendChild(h('span', { class: 'chip', title: c }, [h('i', { style: 'background:' + c }), h('em', { text: c })]))); };
+      const paint = () => { chips.innerHTML = ''; b.colors.slice(0, b.count).forEach(c => chips.appendChild(h('button', { type: 'button', class: 'chip', title: '눌러서 최근 색에 저장', onclick: () => { PM.useColor(c); PM.toast(c + ' 을(를) 팔레트에 저장했습니다.'); } }, [h('i', { style: 'background:' + c }), h('em', { text: c })]))); };
       r.addEventListener('input', async () => {
         b.count = +r.value; out.textContent = r.value;
         if (b.imgKey) b.colors = await PM.extractColors(PM.imgs[b.imgKey], b.count);
         else while (b.colors.length < b.count) b.colors.push(['#8ecae6', '#219ebc', '#ffb703'][b.colors.length % 3]);
-        paint(); live(b);
+        paint(); live();
       });
       box.appendChild(row('색 개수', h('span', { class: 'rng' }, [r, out])));
       paint(); box.appendChild(chips);
+      box.appendChild(h('button', { type: 'button', class: 'btn ghost', text: '이 색들로 전체 테마 만들기', onclick: () => PM.useColorsAsTheme(false) }));
     }
 
     if (t.kind === 'timeline') {
@@ -99,14 +110,14 @@ window.PM = window.PM || {};
         b.items.forEach((it, i) => {
           const d = h('input', { value: it.d, placeholder: '날짜', class: 'sm' });
           const x = h('input', { value: it.t, placeholder: '내용' });
-          d.addEventListener('input', () => { it.d = d.value; live(b); });
-          x.addEventListener('input', () => { it.t = x.value; live(b); });
-          const del = h('button', { type: 'button', class: 'x', text: '×', title: '항목 삭제', onclick: () => { if (b.items.length > 1) { b.items.splice(i, 1); draw(); live(b); PM.commit(); } } });
+          d.addEventListener('input', () => { it.d = d.value; live(); });
+          x.addEventListener('input', () => { it.t = x.value; live(); });
+          const del = h('button', { type: 'button', class: 'x', text: '×', title: '항목 삭제', onclick: () => { if (b.items.length > 1) { b.items.splice(i, 1); draw(); live(); PM.commit(); } } });
           list.appendChild(h('div', { class: 'tl-row' }, [d, x, del]));
         });
       };
       draw(); box.appendChild(list);
-      box.appendChild(h('button', { type: 'button', class: 'btn ghost', text: '항목 추가', onclick: () => { if (b.items.length < 8) { b.items.push({ d: '', t: '' }); draw(); live(b); PM.commit(); } } }));
+      box.appendChild(h('button', { type: 'button', class: 'btn ghost', text: '항목 추가', onclick: () => { if (b.items.length < 8) { b.items.push({ d: '', t: '' }); draw(); live(); PM.commit(); } } }));
     }
 
     box.appendChild(h('hr'));
@@ -115,6 +126,71 @@ window.PM = window.PM || {};
     box.appendChild(colorIn(b, 'fill', '칸 색'));
     box.appendChild(h('button', { type: 'button', class: 'btn danger', text: '이 블록 삭제', onclick: PM.deleteSel }));
   };
+
+  /* 아무 블록도 고르지 않았을 때: 전체 설정 */
+  function globalPanel(box) {
+    const S = PM.state;
+    box.appendChild(h('h2', { text: '전체 설정' }));
+    const redraw = () => { PM.renderAll(); PM.commit(); };
+
+    box.appendChild(h('h3', { text: '스타일' }));
+    const sg = h('div', { class: 'styles' });
+    PM.STYLES.forEach(st => {
+      const r = st.radius / 2, sh = st.shadow / 1.5;
+      const demo = h('span', { class: 'sdemo' }, [0, 1].map(() => h('i', { style: `border:${st.bw ? Math.max(1, st.bw - 0.5) : 0}px solid ${st.useLine ? '#d5d3ce' : '#141414'};border-radius:${r}px;box-shadow:${sh ? `${sh}px ${sh}px 0 #141414` : 'none'}` })));
+      sg.appendChild(h('button', { type: 'button', class: 'theme' + (S.style === st.id ? ' on' : ''), onclick: () => { PM.applyStyle(st.id); redraw(); } }, [demo, h('em', { text: st.name })]));
+    });
+    box.appendChild(sg);
+
+    box.appendChild(h('h3', { text: '테마 색' }));
+    const tg = h('div', { class: 'themes' });
+    const list = PM.THEMES.concat(S.custom ? [S.custom] : []);
+    list.forEach(t => {
+      const b = h('button', { type: 'button', class: 'theme' + (S.theme === t.id ? ' on' : ''), title: t.name, onclick: () => { PM.applyTheme(t); redraw(); } },
+        [h('span', { class: 'tp', style: `background:${t.bg};border-color:${t.line}` }, [h('i', { style: 'background:' + t.accent }), h('i', { style: 'background:' + t.fill2 }), h('i', { style: 'background:' + t.text })]), h('em', { text: t.name })]);
+      tg.appendChild(b);
+    });
+    box.appendChild(tg);
+    box.appendChild(h('p', { class: 'note', text: '스타일과 테마를 누르면 모든 블록에 한 번에 적용됩니다.' }));
+
+    const pc = PM.pointColors();
+    const pcRow = h('div', { class: 'pcrow' }, pc.slice(0, 10).map(c => h('i', { style: 'background:' + c })));
+    box.appendChild(h('div', { class: 'pcbox' }, [
+      h('strong', { text: '포인트 컬러로 전체 테마 만들기' }),
+      pc.length ? pcRow : h('p', { class: 'note', text: '컬러 블록을 추가하면 그 색으로 테마를 만들 수 있습니다. 페어라면 두 블록의 색을 함께 씁니다.' }),
+      h('div', { class: 'bar' }, [
+        h('button', { type: 'button', class: 'btn', text: '밝게 만들기', disabled: !pc.length, onclick: () => PM.useColorsAsTheme(false) }),
+        h('button', { type: 'button', class: 'btn ghost', text: '어둡게 만들기', disabled: !pc.length, onclick: () => PM.useColorsAsTheme(true) })
+      ])
+    ]));
+
+    box.appendChild(h('h3', { text: '세부 조절' }));
+    box.appendChild(colorIn(S, 'bg', '배경 색'));
+    box.appendChild(rangeIn(S, 'gap', '블록 사이 여백', 0, 20));
+    box.appendChild(rangeIn(S, 'radius', '모서리 둥글기', 0, 24));
+    box.appendChild(rangeIn(S, 'shadow', '그림자', 0, 10));
+
+    box.appendChild(h('h3', { text: '템플릿' }));
+    const tp = h('div', { class: 'tpls' });
+    PM.TEMPLATES.forEach(t => {
+      const th = PM.theme(t.theme), W = 64, sc = W / Math.max(t.cols, t.rows);
+      const prev = h('span', { class: 'mini', style: `width:${t.cols * sc}px;height:${t.rows * sc}px;background:${th.bg}` },
+        t.blocks.map(([ty, x, y, w, hh]) => h('i', { style: `left:${x * sc + 1}px;top:${y * sc + 1}px;width:${w * sc - 2}px;height:${hh * sc - 2}px;background:${ty === 'text_l' ? th.accent : th.fill2};border-color:${PM.style(t.style).useLine ? th.line : th.border}` })));
+      tp.appendChild(h('button', { type: 'button', class: 'tpl', title: t.name, onclick: () => { PM.load(PM.makeTemplate(t.id)); PM.renderAll(); PM.commit(); PM.toast('템플릿을 적용했습니다. 되돌리려면 실행 취소를 누르세요.'); } },
+        [h('span', { class: 'mini-wrap' }, [prev]), h('em', { text: t.name })]));
+    });
+    box.appendChild(tp);
+
+    box.appendChild(h('h3', { text: '사용 방법' }));
+    box.appendChild(h('ol', { class: 'help' }, [
+      h('li', { text: '격자를 드래그해서 칸을 고릅니다.' }),
+      h('li', { text: '나타난 목록에서 블록 종류를 고릅니다.' }),
+      h('li', { text: '블록을 눌러 이 패널에서 꾸밉니다.' }),
+      h('li', { text: '블록은 끌어서 옮기고, 오른쪽 아래 점으로 크기를 바꿉니다.' })
+    ]));
+    box.appendChild(h('p', { class: 'note', text: 'Ctrl+Z 실행 취소, Delete 블록 삭제. 이미지와 컬러 블록은 두 번 누르면(더블클릭·더블탭) 사진을 넣을 수 있습니다.' }));
+    box.appendChild(h('button', { type: 'button', class: 'btn ghost', text: '최근 색 비우기', onclick: () => { PM.palette = []; try { localStorage.removeItem('pairtle-maker-proto-v1-palette'); } catch (e) { } PM.toast('최근 색을 비웠습니다.'); } }));
+  }
 
   PM.deleteSel = function () {
     if (!PM.sel) return;

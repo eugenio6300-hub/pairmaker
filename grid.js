@@ -14,6 +14,7 @@ window.PM = window.PM || {};
     b.style.width = s.cols * cell + 'px';
     b.style.height = s.rows * cell + 'px';
     b.style.backgroundSize = cell + 'px ' + cell + 'px';
+    b.style.backgroundColor = s.bg;
   };
 
   PM.renderBlocks = function () {
@@ -37,9 +38,12 @@ window.PM = window.PM || {};
   }
 
   function blockEl(b) {
-    const t = PM.TYPES[b.type], c = cell;
+    const t = PM.TYPES[b.type], c = cell, gp = PM.state.gap * c / 40;
     const e = el('div', 'block' + (PM.sel === b.id ? ' sel' : ''), {
-      left: b.x * c + 'px', top: b.y * c + 'px', width: b.w * c + 'px', height: b.h * c + 'px',
+      left: b.x * c + gp / 2 + 'px', top: b.y * c + gp / 2 + 'px',
+      width: Math.max(4, b.w * c - gp) + 'px', height: Math.max(4, b.h * c - gp) + 'px',
+      borderRadius: PM.state.radius * c / 40 + 'px',
+      boxShadow: PM.state.shadow ? `${PM.state.shadow * c / 40}px ${PM.state.shadow * c / 40}px 0 ${b.border}` : 'none',
       background: b.fill, color: b.color,
       border: (b.bw ? Math.max(1, b.bw * c / 40) : 0) + 'px solid ' + b.border
     });
@@ -86,8 +90,8 @@ window.PM = window.PM || {};
     b.items.forEach((it, i) => {
       const x = (i + 0.5) / n * 100 + '%';
       w.appendChild(el('div', 'dot', { left: x, top: '50%' }));
-      w.appendChild(el('div', 'lab d', { left: x, bottom: '56%', width: 100 / n + '%', fontSize: 12 * k + 'px' }, it.d));
-      w.appendChild(el('div', 'lab', { left: x, top: '56%', width: 100 / n + '%', fontSize: 11 * k + 'px' }, it.t));
+      w.appendChild(el('div', 'lab d', { left: x, bottom: `calc(50% + ${9 * k}px)`, width: 100 / n + '%', fontSize: 12 * k + 'px' }, it.d));
+      w.appendChild(el('div', 'lab', { left: x, top: `calc(50% + ${9 * k}px)`, width: 100 / n + '%', fontSize: 11 * k + 'px' }, it.t));
     });
     return w;
   }
@@ -144,9 +148,10 @@ window.PM = window.PM || {};
     hideMenu();
     const handle = ev.target.closest('.handle'), blEl = ev.target.closest('.block');
     const c = cellAt(ev);
+    const hit = blEl ? PM.get(blEl.dataset.id) : PM.state.blocks.find(k => overlap({ x: c.x, y: c.y, w: 1, h: 1 }, k));
     changed = false;
-    if (blEl) {
-      const b = PM.get(blEl.dataset.id);
+    if (hit) {
+      const b = hit;
       if (PM.sel !== b.id) select(b.id);
       mode = handle ? 'resize' : 'move';
       drag = { id: b.id, dx: c.x - b.x, dy: c.y - b.y };

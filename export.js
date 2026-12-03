@@ -54,9 +54,9 @@ window.PM = window.PM || {};
       b.items.forEach((it, i) => {
         const cx = x + (i + 0.5) / n * w, slot = w / n - 8 * k;
         dot(g, cx, y + h / 2, b.color);
-        g.font = `700 ${12 * k}px ${FONT}`; g.fillText(it.d, cx, y + h * 0.44 - 8 * k, slot);
+        g.font = `700 ${12 * k}px ${FONT}`; g.fillText(it.d, cx, y + h / 2 - 9 * k - 7.8 * k, slot);
         g.font = `400 ${11 * k}px ${FONT}`;
-        wrap(g, it.t, slot).forEach((ln, j) => g.fillText(ln, cx, y + h * 0.56 + (j + 0.5) * 11 * k * 1.3));
+        wrap(g, it.t, slot).forEach((ln, j) => g.fillText(ln, cx, y + h / 2 + 9 * k + (j + 0.5) * 11 * k * 1.3));
       });
     } else {
       const lx = x + 0.5 * CELL;
@@ -76,16 +76,24 @@ window.PM = window.PM || {};
     g.textAlign = 'left';
   }
 
+  function rr(g, x, y, w, h, r) {
+    r = Math.max(0, Math.min(r, w / 2, h / 2));
+    g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+  }
+
   PM.renderCanvas = async function () {
     const s = PM.state, W = s.cols * CELL, H = s.rows * CELL;
     const cv = document.createElement('canvas'); cv.width = W * SCALE; cv.height = H * SCALE;
     const g = cv.getContext('2d'); g.scale(SCALE, SCALE);
-    g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
+    g.fillStyle = s.bg; g.fillRect(0, 0, W, H);
+    const gp = s.gap * CELL / 40, rad = s.radius * CELL / 40;
     for (const b of s.blocks) {
-      const t = PM.TYPES[b.type], x = b.x * CELL, y = b.y * CELL, w = b.w * CELL, h = b.h * CELL;
+      const t = PM.TYPES[b.type], x = b.x * CELL + gp / 2, y = b.y * CELL + gp / 2, w = Math.max(4, b.w * CELL - gp), h = Math.max(4, b.h * CELL - gp);
       const bw = b.bw ? Math.max(1, b.bw * CELL / 40) : 0;
-      g.fillStyle = b.fill; g.fillRect(x, y, w, h);
-      g.save(); g.beginPath(); g.rect(x + bw, y + bw, w - 2 * bw, h - 2 * bw); g.clip();
+      if (s.shadow) { const sh = s.shadow * CELL / 40; rr(g, x + sh, y + sh, w, h, rad); g.fillStyle = b.border; g.fill(); }
+      rr(g, x, y, w, h, rad); g.fillStyle = b.fill; g.fill();
+      g.save(); rr(g, x + bw, y + bw, w - 2 * bw, h - 2 * bw, rad - bw); g.clip();
       const ix = x + bw, iy = y + bw, iw = w - 2 * bw, ih = h - 2 * bw;
       g.textAlign = 'left';
       if (t.kind === 'text') drawText(g, b, ix, iy, iw, ih);
@@ -97,7 +105,7 @@ window.PM = window.PM || {};
         cols.forEach((c, i) => { g.fillStyle = c; g.fillRect(ix + i * sw, iy + ih * 0.75, Math.ceil(sw), ih * 0.25 + 1); });
       }
       g.restore();
-      if (bw) { g.lineWidth = bw; g.strokeStyle = b.border; g.strokeRect(x + bw / 2, y + bw / 2, w - bw, h - bw); }
+      if (bw) { rr(g, x + bw / 2, y + bw / 2, w - bw, h - bw, rad - bw / 2); g.lineWidth = bw; g.strokeStyle = b.border; g.stroke(); }
     }
     return cv;
   };

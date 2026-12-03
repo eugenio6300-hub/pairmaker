@@ -17,7 +17,8 @@ window.PM = window.PM || {};
   };
 
   PM.MAX = 20;
-  PM.state = { cols: 8, rows: 10, blocks: [] };
+  PM.state = { cols: 8, rows: 10, blocks: [], bg: '#ffffff', gap: 0, radius: 0, theme: 'mono', style: 'modern', shadow: 0 };
+  PM.palette = [];       // 최근에 쓴 색 (최대 16개)
   PM.imgs = {};          // 이미지 데이터는 스냅샷에서 빼서 따로 보관
   PM.sel = null;
   PM.hist = [];
@@ -38,24 +39,21 @@ window.PM = window.PM || {};
     return b;
   };
 
-  PM.demo = function () {
-    const n = (t, x, y, w, h, o) => Object.assign(PM.newBlock(t, x, y, w, h), o || {});
-    return {
-      cols: 8, rows: 10,
-      blocks: [
-        n('text_l', 0, 0, 8, 1, { text: '캐릭터 이름', fill: '#fff3e0', border: '#e8590c' }),
-        n('img_s', 0, 1, 4, 4, { fill: '#f1f3f5' }),
-        n('text_m', 4, 1, 4, 2, { text: '이름 · 나이\n직업', align: 'left' }),
-        n('text_s', 4, 3, 4, 2, { text: '한 줄 소개를 적어 주세요. 좋아하는 것, 싫어하는 것, 말버릇.', align: 'left', hl: '#ffec99' }),
-        n('color', 0, 5, 4, 2, {}),
-        n('text_s', 4, 5, 4, 2, { text: '성격\n조용하지만 고집이 세다.', align: 'left', bold: true }),
-        n('tl_h', 0, 7, 8, 3, {})
-      ]
-    };
+  // 예전 저장본에 없는 항목을 채움
+  PM.fix = function (s) {
+    if (!s.bg) s.bg = '#ffffff';
+    s.gap = s.gap || 0; s.radius = s.radius || 0; s.theme = s.theme || 'mono'; s.style = s.style || 'modern'; s.shadow = s.shadow || 0;
+    return s;
+  };
+
+  PM.useColor = function (c) {
+    c = String(c).toLowerCase();
+    PM.palette = [c].concat(PM.palette.filter(x => x !== c)).slice(0, 16);
+    try { localStorage.setItem(KEY + '-palette', JSON.stringify(PM.palette)); } catch (e) { }
   };
 
   PM.load = function (s) {
-    PM.state = JSON.parse(JSON.stringify(s));
+    PM.state = PM.fix(JSON.parse(JSON.stringify(s)));
     PM.sel = null;
   };
 
@@ -64,12 +62,13 @@ window.PM = window.PM || {};
   };
 
   PM.restore = function () {
+    try { PM.palette = JSON.parse(localStorage.getItem(KEY + '-palette') || '[]'); } catch (e) { }
     try {
       const raw = localStorage.getItem(KEY);
       if (!raw) return false;
       const d = JSON.parse(raw);
       if (!d.state || !Array.isArray(d.state.blocks)) return false;
-      PM.state = d.state; PM.imgs = d.imgs || {};
+      PM.state = PM.fix(d.state); PM.imgs = d.imgs || {};
       return true;
     } catch (e) { return false; }
   };

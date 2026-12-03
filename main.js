@@ -4,7 +4,7 @@
 
   function jsonModal() {
     const m = $('modal'); m.innerHTML = '';
-    const data = JSON.stringify({ state: PM.state, imgs: PM.imgs });
+    const data = JSON.stringify({ state: PM.state, imgs: PM.imgs, palette: PM.palette });
     const card = document.createElement('div'); card.className = 'card';
     card.innerHTML = '<h2>저장 / 불러오기</h2><p class="note">아래 내용을 복사해 두면 나중에 붙여넣어 불러올 수 있습니다. 브라우저에도 자동 저장됩니다.</p>';
     const ta = document.createElement('textarea'); ta.value = data; ta.rows = 8; ta.id = 'jsonbox';
@@ -14,7 +14,7 @@
       try {
         const d = JSON.parse(ta.value);
         if (!d.state || !Array.isArray(d.state.blocks)) throw 0;
-        PM.imgs = d.imgs || {}; PM.load(d.state); PM.renderAll(); PM.commit(); m.hidden = true; PM.toast('불러왔습니다.');
+        PM.imgs = d.imgs || {}; (d.palette || []).slice().reverse().forEach(PM.useColor); PM.load(d.state); PM.renderAll(); PM.commit(); m.hidden = true; PM.toast('불러왔습니다.');
       } catch (e) { PM.toast('올바른 저장 내용이 아닙니다.'); }
     });
     const close = btn('닫기', () => { m.hidden = true; }, true);
@@ -35,7 +35,7 @@
     $('cols').addEventListener('change', apply); $('rows').addEventListener('change', apply);
     $('undo').onclick = PM.undo; $('redo').onclick = PM.redo;
     $('png').onclick = PM.exportPNG; $('json').onclick = jsonModal;
-    $('reset').onclick = () => { PM.imgs = {}; PM.load({ cols: 8, rows: 10, blocks: [] }); PM.renderAll(); PM.commit(); PM.toast('빈 화면으로 시작합니다.'); };
+    $('reset').onclick = () => { PM.imgs = {}; PM.load({ cols: 8, rows: 10, blocks: [], theme: PM.state.theme, style: PM.state.style, custom: PM.state.custom }); PM.applyLook(); PM.renderAll(); PM.commit(); PM.toast('빈 화면으로 시작합니다.'); };
     $('sample').onclick = () => { PM.load(PM.demo()); PM.renderAll(); PM.commit(); };
     $('sheetbtn').onclick = () => $('panel').classList.toggle('collapsed');
     $('modal').addEventListener('pointerdown', e => { if (e.target === $('modal')) $('modal').hidden = true; });
