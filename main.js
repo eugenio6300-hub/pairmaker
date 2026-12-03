@@ -21,6 +21,22 @@
     bar.append(copy, load, close); card.append(ta, bar); m.appendChild(card); m.hidden = false;
   }
 
+  // 초기화: 한 번 경고 후 백지로
+  function resetModal() {
+    const mo = $('modal'); mo.innerHTML = '';
+    const card = document.createElement('div'); card.className = 'card';
+    card.innerHTML = '<h2>전부 지우고 백지로 만들까요?</h2><p class="note"><span class="warn">모든 블록과 이미지가 삭제됩니다.</span> 크기와 테마는 유지됩니다. 실행 취소로 되돌릴 수 있지만, 새로고침하면 어려우니 필요하면 먼저 저장해 두세요.</p>';
+    const bar = document.createElement('div'); bar.className = 'bar';
+    const ok = btn('초기화', () => {
+      const s = PM.state;
+      PM.load({ cols: s.cols, rows: s.rows, blocks: [], bg: s.bg, gap: s.gap, radius: s.radius, theme: s.theme, style: s.style, shadow: s.shadow, font: s.font, custom: s.custom });
+      PM.applyLook(); PM.renderAll(); PM.commit(); mo.hidden = true; PM.toast('백지로 초기화했습니다.');
+    });
+    ok.style.background = 'var(--danger)'; ok.style.borderColor = 'var(--danger)';
+    bar.append(ok, btn('취소', () => { mo.hidden = true; }, true));
+    card.appendChild(bar); mo.appendChild(card); mo.hidden = false;
+  }
+
   function btn(text, fn, ghost) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (ghost ? ' ghost' : ''); b.textContent = text; b.onclick = fn; return b;
   }
@@ -47,7 +63,8 @@
     $('cols').addEventListener('change', apply); $('rows').addEventListener('change', apply);
     $('undo').onclick = PM.undo; $('redo').onclick = PM.redo;
     $('png').onclick = PM.exportPNG; $('json').onclick = jsonModal;
-    $('reset').onclick = () => { PM.imgs = {}; PM.load({ cols: 8, rows: 10, blocks: [], theme: PM.state.theme, style: PM.state.style, custom: PM.state.custom }); PM.applyLook(); PM.renderAll(); PM.commit(); PM.toast('빈 화면으로 시작합니다.'); };
+    $('reset').onclick = resetModal;
+    document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => PM.addLine(b.dataset.add));
     $('sample').onclick = () => { PM.load(PM.demo()); PM.renderAll(); PM.commit(); };
     $('sheetbtn').onclick = () => $('panel').classList.toggle('collapsed');
     $('modal').addEventListener('pointerdown', e => { if (e.target === $('modal')) $('modal').hidden = true; });

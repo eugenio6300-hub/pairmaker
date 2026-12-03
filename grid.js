@@ -278,4 +278,14 @@ window.PM = window.PM || {};
     PM.state.cols = cols; PM.state.rows = rows;
     PM.renderAll(); PM.commit();
   };
+
+  // 위/아래/왼쪽/오른쪽에 한 줄 추가 (최대 PM.MAX)
+  PM.addLine = function (side) {
+    const s = PM.state, v = side === 'top' || side === 'bottom';
+    if ((v ? s.rows : s.cols) >= PM.MAX) { PM.toast('최대 ' + PM.MAX + '칸까지 늘릴 수 있습니다.'); return; }
+    if (v) s.rows++; else s.cols++;
+    if (side === 'top') s.blocks.forEach(b => b.y++);
+    if (side === 'left') s.blocks.forEach(b => b.x++);
+    PM.renderAll(); PM.commit();
+  };
 })(window.PM);
