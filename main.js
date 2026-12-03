@@ -29,7 +29,7 @@
     const bar = document.createElement('div'); bar.className = 'bar';
     const ok = btn('초기화', () => {
       const s = PM.state;
-      PM.load({ cols: s.cols, rows: s.rows, blocks: [], bg: s.bg, gap: s.gap, radius: s.radius, theme: s.theme, style: s.style, shadow: s.shadow, font: s.font, custom: s.custom });
+      PM.load(Object.assign({}, s, { blocks: [] }));
       PM.applyLook(); PM.renderAll(); PM.commit(); mo.hidden = true; PM.toast('백지로 초기화했습니다.');
     });
     ok.style.background = 'var(--danger)'; ok.style.borderColor = 'var(--danger)';
@@ -43,11 +43,11 @@
 
   // 빠진 파일이 있으면 화면에 알려 줌 (GitHub에 일부 파일만 올렸을 때)
   function checkFiles() {
-    const need = { 'state.js': PM.TYPES, 'grid.js': PM.initGrid, 'templates.js': PM.STYLES, 'inspector.js': PM.renderInspector, 'export.js': PM.exportPNG, 'fonts.js': PM.FONTS, 'touch.js': PM.initTouch };
+    const need = { 'state.js': PM.TYPES, 'grid.js': PM.initGrid, 'templates.js': PM.STYLES, 'inspector.js': PM.renderInspector, 'export.js': PM.exportPNG, 'fonts.js': PM.FONTS, 'touch.js': PM.initTouch, 'crop.js': PM.cropModal };
     const miss = Object.keys(need).filter(k => !need[k]);
     if (!miss.length) return true;
     const d = document.createElement('div'); d.className = 'missing';
-    d.textContent = '파일이 빠졌거나 예전 버전입니다: ' + miss.join(', ') + ' — 저장소에 11개 파일(특히 index.html)을 모두 다시 올려 주세요.';
+    d.textContent = '파일이 빠졌거나 예전 버전입니다: ' + miss.join(', ') + ' — 저장소에 12개 파일(특히 index.html)을 모두 다시 올려 주세요.';
     document.body.prepend(d);
     return false;
   }
@@ -64,6 +64,7 @@
     $('undo').onclick = PM.undo; $('redo').onclick = PM.redo;
     $('png').onclick = PM.exportPNG; $('json').onclick = jsonModal;
     $('reset').onclick = resetModal;
+    document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => PM.delLine(b.dataset.del));
     document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => PM.addLine(b.dataset.add));
     $('sample').onclick = () => { PM.load(PM.demo()); PM.renderAll(); PM.commit(); };
     $('sheetbtn').onclick = () => $('panel').classList.toggle('collapsed');

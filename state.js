@@ -3,11 +3,9 @@ window.PM = window.PM || {};
 (function (PM) {
   const KEY = 'pairtle-maker-proto-v1';
 
-  // 블록 종류. ratio = 가로/세로 비율(이미지 계열만), size = 글자 기본 크기(칸 40px 기준)
+  // 블록 종류. size = 글자 기본 크기(칸 40px 기준)
   PM.TYPES = {
-    img_h:  { label: '이미지 가로', group: '이미지', ratio: 1.5, kind: 'image' },
-    img_v:  { label: '이미지 세로', group: '이미지', ratio: 2 / 3, kind: 'image' },
-    img_s:  { label: '이미지 정사각형', group: '이미지', ratio: 1, kind: 'image' },
+    img:    { label: '이미지', group: '이미지', kind: 'image' },
     text_l: { label: '큰 텍스트', group: '텍스트', size: 28, kind: 'text' },
     text_m: { label: '중간 텍스트', group: '텍스트', size: 18, kind: 'text' },
     text_s: { label: '작은 텍스트', group: '텍스트', size: 12, kind: 'text' },
@@ -32,19 +30,25 @@ window.PM = window.PM || {};
       id: PM.uid(), type, x, y, w, h,
       border: '#2b2b2b', bw: 2, fill: '#ffffff', color: '#222222', font: ''
     };
-    if (t.kind === 'text') Object.assign(b, { text: '', align: 'center', bold: false, italic: false, underline: false, hl: '', size: t.size });
+    if (t.kind === 'text') Object.assign(b, { text: '', align: 'center', valign: 'middle', bold: false, italic: false, underline: false, hl: '', size: t.size });
     if (t.kind === 'image') b.imgKey = null;
     if (t.kind === 'timeline') Object.assign(b, { items: [{ d: '2000', t: '태어남' }, { d: '2015', t: '여행 시작' }, { d: '2024', t: '지금' }] });
-    if (t.kind === 'color') Object.assign(b, { imgKey: null, count: 5, colors: ['#e76f51', '#f4a261', '#e9c46a', '#2a9d8f', '#264653'] });
+    if (t.kind === 'color') Object.assign(b, { imgKey: null, split: 75, count: 5, colors: ['#e76f51', '#f4a261', '#e9c46a', '#2a9d8f', '#264653'] });
     return b;
   };
 
   // 예전 저장본에 없는 항목을 채움
   PM.fix = function (s) {
+    (s.blocks || []).forEach(b => { if (/^img_[hvs]$/.test(b.type)) b.type = 'img'; });   // 예전 저장본: 가로/세로/정사각 이미지 → 이미지
     if (!s.bg) s.bg = '#ffffff';
     s.gap = s.gap || 0; s.radius = s.radius || 0; s.theme = s.theme || 'mono'; s.style = s.style || 'modern'; s.shadow = s.shadow || 0; s.font = s.font || 'sys';
+    s.bgType = s.bgType || 'color'; s.bg2 = s.bg2 || '#cfd8ff'; if (s.bgAngle == null) s.bgAngle = 160;
     return s;
   };
+
+  // 이미지 자르기 값(확대 z, 보이는 위치 x·y = 0~1), 타임라인 점 위치(%)
+  PM.cropOf = b => Object.assign({ z: 1, x: 0.5, y: 0.5 }, b.crop || {});
+  PM.tlPos = (b, i) => b.items[i].p != null ? b.items[i].p : (i + 0.5) / b.items.length * 100;
 
   PM.useColor = function (c) {
     c = String(c).toLowerCase();

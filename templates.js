@@ -43,6 +43,7 @@ window.PM = window.PM || {};
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const hex = a => '#' + a.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
   const mix = (a, b, t) => hex(rgb(a).map((v, i) => v + (rgb(b)[i] - v) * t));
+  PM.mix = mix;
   const lum = h => { const [r, g, b] = rgb(h); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
   const sat = h => { const c = rgb(h); const mx = Math.max(...c), mn = Math.min(...c); return mx ? (mx - mn) / mx : 0; };
 
@@ -86,7 +87,7 @@ window.PM = window.PM || {};
   PM.TEMPLATES = [
     { id: 'basic', name: '기본 프로필', cols: 8, rows: 10, theme: 'bw', style: 'modern', blocks: [
       ['text_l', 0, 0, 8, 1, { text: '캐릭터 이름' }],
-      ['img_s', 0, 1, 4, 4],
+      ['img', 0, 1, 4, 4],
       ['text_m', 4, 1, 4, 2, { text: '나이 · 직업\n한 줄 소개', align: 'left' }],
       ['text_s', 4, 3, 4, 2, { text: '좋아하는 것, 싫어하는 것, 말버릇을 적어 주세요.', align: 'left' }],
       ['color', 0, 5, 4, 2],
@@ -94,8 +95,8 @@ window.PM = window.PM || {};
       ['tl_h', 0, 7, 8, 3]
     ] },
     { id: 'pair', name: '페어 시트', cols: 12, rows: 9, theme: 'dusk', style: 'modern', blocks: [
-      ['img_v', 0, 0, 4, 6],
-      ['img_v', 8, 0, 4, 6],
+      ['img', 0, 0, 4, 6],
+      ['img', 8, 0, 4, 6],
       ['text_l', 4, 0, 4, 1, { text: 'A × B' }],
       ['text_s', 4, 1, 4, 3, { text: '두 사람의 관계를 적어 주세요.' }],
       ['color', 4, 4, 4, 2],
@@ -105,14 +106,14 @@ window.PM = window.PM || {};
     ] },
     { id: 'pairsq', name: '정사각 페어', cols: 10, rows: 10, theme: 'cobalt', style: 'bold', blocks: [
       ['text_l', 0, 0, 10, 1, { text: '우리 사이', align: 'left' }],
-      ['img_s', 0, 1, 5, 5],
-      ['img_s', 5, 1, 5, 5],
+      ['img', 0, 1, 5, 5],
+      ['img', 5, 1, 5, 5],
       ['text_s', 0, 6, 5, 2, { text: 'A  이름\n소개', align: 'left' }],
       ['text_s', 5, 6, 5, 2, { text: 'B  이름\n소개', align: 'left' }],
       ['tl_h', 0, 8, 10, 2]
     ] },
     { id: 'tall', name: '세로 카드', cols: 6, rows: 14, theme: 'sage', style: 'flat', blocks: [
-      ['img_s', 0, 0, 6, 6],
+      ['img', 0, 0, 6, 6],
       ['text_l', 0, 6, 6, 1, { text: '캐릭터 이름', align: 'left' }],
       ['text_m', 0, 7, 6, 1, { text: '한 줄 소개', align: 'left' }],
       ['color', 0, 8, 3, 2],
@@ -120,7 +121,7 @@ window.PM = window.PM || {};
       ['tl_v', 0, 10, 6, 4]
     ] },
     { id: 'wide', name: '와이드 배너', cols: 14, rows: 6, theme: 'sand', style: 'bold', blocks: [
-      ['img_h', 0, 0, 6, 4],
+      ['img', 0, 0, 6, 4],
       ['color', 0, 4, 6, 2],
       ['text_l', 6, 0, 8, 1, { text: '캐릭터 이름', align: 'left' }],
       ['text_m', 6, 1, 8, 2, { text: '나이 · 직업', align: 'left' }],

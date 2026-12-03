@@ -14,8 +14,21 @@ window.PM = window.PM || {};
     const b = $('board');
     b.style.width = s.cols * cell + 'px';
     b.style.height = s.rows * cell + 'px';
-    b.style.backgroundSize = cell + 'px ' + cell + 'px';
+    PM.paintBg();
+  };
+
+  // 격자 선 아래에 배경(단색 / 그라데이션 / 이미지)을 깔기
+  PM.paintBg = function () {
+    const s = PM.state, b = $('board'), c = cell + 'px ' + cell + 'px';
+    const lines = 'linear-gradient(to right, #e3e6e9 1px, transparent 1px), linear-gradient(to bottom, #e3e6e9 1px, transparent 1px)';
+    let layer = '', size = '';
+    if (s.bgType === 'grad') { layer = `, linear-gradient(${s.bgAngle}deg, ${s.bg}, ${s.bg2})`; size = ', 100% 100%'; }
+    else if (s.bgType === 'image' && s.bgImg && PM.imgs[s.bgImg]) { layer = `, url("${PM.imgs[s.bgImg]}")`; size = ', cover'; }
     b.style.backgroundColor = s.bg;
+    b.style.backgroundImage = lines + layer;
+    b.style.backgroundSize = c + ', ' + c + size;
+    b.style.backgroundRepeat = 'repeat, repeat' + (layer ? ', no-repeat' : '');
+    b.style.backgroundPosition = '0 0, 0 0' + (layer ? ', center' : '');
   };
 
   PM.renderBlocks = function () {
@@ -44,7 +57,7 @@ window.PM = window.PM || {};
       left: b.x * c + gp / 2 + 'px', top: b.y * c + gp / 2 + 'px',
       width: Math.max(4, b.w * c - gp) + 'px', height: Math.max(4, b.h * c - gp) + 'px',
       borderRadius: PM.state.radius * c / 40 + 'px',
-      boxShadow: PM.state.shadow ? `${PM.state.shadow * c / 40}px ${PM.state.shadow * c / 40}px 0 ${b.border}` : 'none',
+      boxShadow: PM.state.shadow ? `${PM.state.shadow * c / 40}px ${PM.state.shadow * c / 40}px 0 ${PM.state.shadowColor || b.border}` : 'none',
       background: b.fill, color: b.color,
       border: (b.bw ? Math.max(1, b.bw * c / 40) : 0) + 'px solid ' + b.border
     });
@@ -54,11 +67,12 @@ window.PM = window.PM || {};
     e.style.fontWeight = PM.fontWeight(fid, false);
     e.style.setProperty('--wb', PM.fontWeight(fid, true));
     if (t.kind === 'text') e.appendChild(textInner(b));
-    if (t.kind === 'image') e.appendChild(imgInner(b.imgKey, '100%'));
+    if (t.kind === 'image') e.appendChild(imgInner(b.imgKey, '100%', b));
     if (t.kind === 'timeline') e.appendChild(b.type === 'tl_h' ? tlH(b) : tlV(b));
     if (t.kind === 'color') {
-      e.appendChild(imgInner(b.imgKey, '75%'));
-      const bar = el('div', 'cbar');
+      const sp = b.split || 75;
+      e.appendChild(imgInner(b.imgKey, sp + '%', b));
+      const bar = el('div', 'cbar', { height: 100 - sp + '%' });
       b.colors.slice(0, b.count).forEach(col => bar.appendChild(el('i', null, { background: col })));
       e.appendChild(bar);
     }
@@ -67,7 +81,7 @@ window.PM = window.PM || {};
   }
 
   function textInner(b) {
-    const wrap = el('div', 'txt', { padding: `${0.05 * cell}px ${0.2 * cell}px`, textAlign: b.align, justifyContent: 'center' });
+    const wrap = el('div', 'txt', { padding: `${0.05 * cell}px ${0.2 * cell}px`, textAlign: b.align, justifyContent: { top: 'flex-start', bottom: 'flex-end' }[b.valign] || 'center' });
     const sp = el('span', b.text ? '' : 'ph', {
       fontSize: PM.fs(b.size) + 'px',
       fontWeight: PM.fontWeight(b.font || PM.state.font, b.bold), fontStyle: b.italic ? 'italic' : 'normal',
@@ -78,10 +92,12 @@ window.PM = window.PM || {};
     return wrap;
   }
 
-  function imgInner(key, height) {
+  function imgInner(key, height, b) {
     const box = el('div', 'img', { height });
     if (key && PM.imgs[key]) {
-      const i = el('img'); i.src = PM.imgs[key]; i.draggable = false; box.appendChild(i);
+      const i = el('img'); i.src = PM.imgs[key]; i.draggable = false;
+      if (b) PM.applyCrop(i, PM.cropOf(b));
+      box.appendChild(i);
     } else {
       box.classList.add('empty');
       box.appendChild(el('span', null, { fontSize: Math.max(10, cell * 0.3) + 'px' }, '두 번 눌러서 이미지 추가'));
@@ -90,26 +106,26 @@ window.PM = window.PM || {};
   }
 
   function tlH(b) {
-    const w = el('div', 'tl'), n = b.items.length, k = cell / 40;
+    const w = el('div', 'tl'), n = b.items.length, k = cell / 40, ds = b.dsz || 12, ts = b.tsz || 11;
     w.appendChild(el('div', 'line h'));
     b.items.forEach((it, i) => {
-      const x = (i + 0.5) / n * 100 + '%';
-      w.appendChild(el('div', 'dot', { left: x, top: '50%' }));
-      w.appendChild(el('div', 'lab d', { left: x, bottom: `calc(50% + ${9 * k}px)`, width: 100 / n + '%', fontSize: 12 * k + 'px' }, it.d));
-      w.appendChild(el('div', 'lab', { left: x, top: `calc(50% + ${9 * k}px)`, width: 100 / n + '%', fontSize: 11 * k + 'px' }, it.t));
+      const x = PM.tlPos(b, i) + '%';
+      const dt = el('div', 'dot', { left: x, top: '50%' }); dt.dataset.i = i; w.appendChild(dt);
+      w.appendChild(el('div', 'lab d', { left: x, bottom: `calc(50% + ${9 * k}px)`, width: 100 / n + '%', fontSize: ds * k + 'px' }, it.d));
+      w.appendChild(el('div', 'lab', { left: x, top: `calc(50% + ${9 * k}px)`, width: 100 / n + '%', fontSize: ts * k + 'px' }, it.t));
     });
     return w;
   }
 
   function tlV(b) {
-    const w = el('div', 'tl'), n = b.items.length, k = cell / 40;
+    const w = el('div', 'tl'), n = b.items.length, k = cell / 40, ds = b.dsz || 12, ts = b.tsz || 11;
     w.appendChild(el('div', 'line v', { left: 0.5 * cell + 'px' }));
     b.items.forEach((it, i) => {
-      const y = (i + 0.5) / n * 100 + '%';
-      w.appendChild(el('div', 'dot', { left: 0.5 * cell + 'px', top: y }));
+      const y = PM.tlPos(b, i) + '%';
+      const dt = el('div', 'dot', { left: 0.5 * cell + 'px', top: y }); dt.dataset.i = i; w.appendChild(dt);
       const l = el('div', 'vlab', { top: y, left: 0.9 * cell + 'px', right: 0.2 * cell + 'px' });
-      l.appendChild(el('b', null, { fontSize: 12 * k + 'px' }, it.d));
-      l.appendChild(el('span', null, { fontSize: 11 * k + 'px' }, it.t));
+      l.appendChild(el('b', null, { fontSize: ds * k + 'px' }, it.d));
+      l.appendChild(el('span', null, { fontSize: ts * k + 'px' }, it.t));
       w.appendChild(l);
     });
     return w;
@@ -127,13 +143,6 @@ window.PM = window.PM || {};
       x: Math.min(PM.state.cols - 1, Math.max(0, Math.floor((ev.clientX - r.left) / cell))),
       y: Math.min(PM.state.rows - 1, Math.max(0, Math.floor((ev.clientY - r.top) / cell)))
     };
-  }
-
-  // 선택 영역 안에 비율을 맞춰 넣기 (이미지 계열)
-  function fitRatio(w, h, r) {
-    let nw = w, nh = Math.max(1, Math.round(w / r));
-    if (nh > h) { nh = h; nw = Math.max(1, Math.round(h * r)); }
-    return { w: Math.min(nw, w), h: Math.min(nh, h) };
   }
 
   let mode = null, start = null, drag = null, rubber = null, changed = false, dragged = false, lastTap = { id: null, t: 0 };
@@ -155,6 +164,11 @@ window.PM = window.PM || {};
     const c = cellAt(ev);
     const hit = blEl ? PM.get(blEl.dataset.id) : PM.state.blocks.find(k => overlap({ x: c.x, y: c.y, w: 1, h: 1 }, k));
     changed = false;
+    const dotEl = ev.target.closest('.dot');
+    if (dotEl && hit && PM.sel === hit.id && PM.TYPES[hit.type].kind === 'timeline') {   // 타임라인 점 끌기
+      mode = 'node'; drag = { id: hit.id, i: +dotEl.dataset.i };
+      boards().setPointerCapture(ev.pointerId); ev.preventDefault(); return;
+    }
     if (hit) {
       const b = hit;
       if (PM.sel !== b.id) select(b.id);
@@ -187,12 +201,17 @@ window.PM = window.PM || {};
     const c = cellAt(ev);
     if (mode === 'select') { drawRubber(c); return; }
     const b = PM.get(drag.id); if (!b) return;
+    if (mode === 'node') {
+      const tl = boards().querySelector(`.block[data-id="${b.id}"] .tl`); if (!tl) return;
+      const r = tl.getBoundingClientRect(), horiz = b.type === 'tl_h';
+      const p = horiz ? (ev.clientX - r.left) / r.width : (ev.clientY - r.top) / r.height;
+      b.items[drag.i].p = Math.round(Math.min(0.97, Math.max(0.03, p)) * 1000) / 10;
+      changed = true; PM.renderBlocks(); return;
+    }
     let r;
     if (mode === 'move') r = { x: c.x - drag.dx, y: c.y - drag.dy, w: b.w, h: b.h };
     else {
       r = { x: b.x, y: b.y, w: Math.max(1, c.x - b.x + 1), h: Math.max(1, c.y - b.y + 1) };
-      const ratio = PM.TYPES[b.type].ratio;
-      if (ratio) Object.assign(r, fitRatio(r.w, r.h, ratio));
     }
     if (free(r, b.id) && (r.x !== b.x || r.y !== b.y || r.w !== b.w || r.h !== b.h)) {
       Object.assign(b, r); changed = true; PM.renderBlocks();
@@ -211,7 +230,7 @@ window.PM = window.PM || {};
         m.style.left = Math.max(8, Math.min(innerWidth - mw - 8, ev.clientX + 8)) + 'px';
         m.style.top = Math.max(8, Math.min(innerHeight - mh - 8, ev.clientY + 8)) + 'px';
       } else { hideMenu(); PM.toast('이미 블록이 있는 칸은 선택할 수 없습니다.'); }
-    } else if (changed) PM.commit();
+    } else if (changed) { PM.commit(); if (mode === 'node') PM.renderInspector(); }
     dragged = changed || mode === 'select';
     setTimeout(() => { dragged = false; }, 0);
     mode = null;
@@ -251,9 +270,7 @@ window.PM = window.PM || {};
 
   function addBlock(type) {
     const r = PM.pending; if (!r) return;
-    const ratio = PM.TYPES[type].ratio;
-    const f = ratio ? fitRatio(r.w, r.h, ratio) : { w: r.w, h: r.h };
-    const b = PM.newBlock(type, r.x, r.y, f.w, f.h);
+    const b = PM.newBlock(type, r.x, r.y, r.w, r.h);
     PM.state.blocks.push(b);
     hideMenu(); PM.sel = b.id; PM.openPanel();
     PM.renderBlocks(); PM.renderInspector(); PM.commit();
@@ -266,6 +283,8 @@ window.PM = window.PM || {};
     b.addEventListener('pointerup', onUp);
     b.addEventListener('pointercancel', () => PM.abortDrag());
     b.addEventListener('click', onClick);
+    // 페어틀 밖 여백을 누르면 선택을 풀고 전체 설정으로
+    $('stage').addEventListener('click', e => { if (e.target === $('stage')) { hideMenu(); if (PM.sel) select(null); } });
     new ResizeObserver(() => { PM.layout(); PM.renderBlocks(); }).observe($('stage'));
     PM.buildMenu();
   };
@@ -286,6 +305,19 @@ window.PM = window.PM || {};
     if (v) s.rows++; else s.cols++;
     if (side === 'top') s.blocks.forEach(b => b.y++);
     if (side === 'left') s.blocks.forEach(b => b.x++);
+    PM.renderAll(); PM.commit();
+  };
+
+  // 가장자리 한 줄 삭제: 그 줄에 블록이 걸쳐 있으면 거절
+  PM.delLine = function (side) {
+    const s = PM.state, v = side === 'top' || side === 'bottom';
+    if ((v ? s.rows : s.cols) <= 1) { PM.toast('더 줄일 수 없습니다.'); return; }
+    const last = (v ? s.rows : s.cols) - 1, line = side === 'top' || side === 'left' ? 0 : last;
+    const hit = s.blocks.some(b => v ? (b.y <= line && line < b.y + b.h) : (b.x <= line && line < b.x + b.w));
+    if (hit) { PM.toast('그 줄에 블록이 있어서 지울 수 없습니다. 블록을 옮기거나 지운 뒤에 눌러 주세요.'); return; }
+    if (v) s.rows--; else s.cols--;
+    if (side === 'top') s.blocks.forEach(b => b.y--);
+    if (side === 'left') s.blocks.forEach(b => b.x--);
     PM.renderAll(); PM.commit();
   };
 })(window.PM);

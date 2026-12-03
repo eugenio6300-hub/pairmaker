@@ -5,9 +5,10 @@ window.PM = window.PM || {};
 
   const loadImg = url => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = url; });
 
-  function cover(g, im, x, y, w, h) {
-    const s = Math.max(w / im.width, h / im.height), sw = w / s, sh = h / s;
-    g.drawImage(im, (im.width - sw) / 2, (im.height - sh) / 2, sw, sh, x, y, w, h);
+  function cover(g, im, x, y, w, h, c) {
+    c = c || { z: 1, x: 0.5, y: 0.5 };
+    const s = Math.max(w / im.width, h / im.height), sw = w / s / c.z, sh = h / s / c.z;
+    g.drawImage(im, (im.width - sw) * c.x, (im.height - sh) * c.y, sw, sh, x, y, w, h);
   }
 
   // 글자 단위로 줄바꿈 (화면의 word-break: break-all 과 같은 결과)
@@ -29,7 +30,8 @@ window.PM = window.PM || {};
     g.font = `${b.italic ? 'italic ' : ''}${b.bold ? F.b : F.r} ${fs}px ${F.css}`;
     g.textBaseline = 'middle'; g.fillStyle = b.color;
     const lines = wrap(g, b.text, w - pad * 2);
-    let ty = y + (h - lines.length * lh) / 2 + lh / 2;
+    const pv = 0.05 * CELL, tot = lines.length * lh;
+    let ty = b.valign === 'top' ? y + pv + lh / 2 : b.valign === 'bottom' ? y + h - pv - tot + lh / 2 : y + (h - tot) / 2 + lh / 2;
     lines.forEach(line => {
       const tw = g.measureText(line).width;
       const tx = b.align === 'left' ? x + pad : b.align === 'right' ? x + w - pad - tw : x + (w - tw) / 2;
@@ -46,29 +48,29 @@ window.PM = window.PM || {};
   }
 
   function drawTimeline(g, b, x, y, w, h, F) {
-    const k = CELL / 40, n = b.items.length;
+    const k = CELL / 40, n = b.items.length, ds = b.dsz || 12, ts = b.tsz || 11;
     g.fillStyle = b.color; g.strokeStyle = b.color; g.textBaseline = 'middle'; g.textAlign = 'center';
     if (b.type === 'tl_h') {
       g.lineWidth = 2 * k; g.beginPath(); g.moveTo(x + 6 * k, y + h / 2); g.lineTo(x + w - 6 * k, y + h / 2); g.stroke();
       b.items.forEach((it, i) => {
-        const cx = x + (i + 0.5) / n * w, slot = w / n - 8 * k;
+        const cx = x + PM.tlPos(b, i) / 100 * w, slot = w / n - 8 * k;
         dot(g, cx, y + h / 2, b.color);
-        g.font = `${F.b} ${12 * k}px ${F.css}`; g.fillText(it.d, cx, y + h / 2 - 9 * k - 7.8 * k, slot);
-        g.font = `${F.r} ${11 * k}px ${F.css}`;
-        wrap(g, it.t, slot).forEach((ln, j) => g.fillText(ln, cx, y + h / 2 + 9 * k + (j + 0.5) * 11 * k * 1.3));
+        g.font = `${F.b} ${ds * k}px ${F.css}`; g.fillText(it.d, cx, y + h / 2 - 9 * k - ds * k * 0.65, slot);
+        g.font = `${F.r} ${ts * k}px ${F.css}`;
+        wrap(g, it.t, slot).forEach((ln, j) => g.fillText(ln, cx, y + h / 2 + 9 * k + (j + 0.5) * ts * k * 1.3));
       });
     } else {
       const lx = x + 0.5 * CELL;
       g.lineWidth = 2 * k; g.beginPath(); g.moveTo(lx, y + 6 * k); g.lineTo(lx, y + h - 6 * k); g.stroke();
       g.textAlign = 'left';
       b.items.forEach((it, i) => {
-        const cy = y + (i + 0.5) / n * h, tx = x + 0.9 * CELL, slot = w - 0.9 * CELL - 0.2 * CELL;
+        const cy = y + PM.tlPos(b, i) / 100 * h, tx = x + 0.9 * CELL, slot = w - 0.9 * CELL - 0.2 * CELL;
         dot(g, lx, cy, b.color);
-        g.font = `${F.r} ${11 * k}px ${F.css}`;
-        const lines = wrap(g, it.t, slot), lh = 11 * k * 1.3, total = 12 * k * 1.3 + lines.length * lh;
-        let ty = cy - total / 2 + 6 * k;
-        g.font = `${F.b} ${12 * k}px ${F.css}`; g.fillText(it.d, tx, ty);
-        g.font = `${F.r} ${11 * k}px ${F.css}`; ty += 12 * k * 1.3 / 2 + lh / 2;
+        g.font = `${F.r} ${ts * k}px ${F.css}`;
+        const lines = wrap(g, it.t, slot), lh = ts * k * 1.3, total = ds * k * 1.3 + lines.length * lh;
+        let ty = cy - total / 2 + ds * k * 0.65;
+        g.font = `${F.b} ${ds * k}px ${F.css}`; g.fillText(it.d, tx, ty);
+        g.font = `${F.r} ${ts * k}px ${F.css}`; ty += ds * k * 1.3 / 2 + lh / 2;
         lines.forEach(ln => { g.fillText(ln, tx, ty); ty += lh; });
       });
     }
@@ -87,11 +89,18 @@ window.PM = window.PM || {};
     const cv = document.createElement('canvas'); cv.width = W * SCALE; cv.height = H * SCALE;
     const g = cv.getContext('2d'); g.scale(SCALE, SCALE);
     g.fillStyle = s.bg; g.fillRect(0, 0, W, H);
+    if (s.bgType === 'grad') {                           // CSS linear-gradient 와 같은 방향·길이
+      const a = s.bgAngle * Math.PI / 180, dx = Math.sin(a), dy = -Math.cos(a), L = Math.abs(W * dx) + Math.abs(H * dy);
+      const gr = g.createLinearGradient(W / 2 - dx * L / 2, H / 2 - dy * L / 2, W / 2 + dx * L / 2, H / 2 + dy * L / 2);
+      gr.addColorStop(0, s.bg); gr.addColorStop(1, s.bg2); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    } else if (s.bgType === 'image' && s.bgImg && PM.imgs[s.bgImg]) {
+      const bi = await loadImg(PM.imgs[s.bgImg]); if (bi) cover(g, bi, 0, 0, W, H);
+    }
     const gp = s.gap * CELL / 40, rad = s.radius * CELL / 40;
     for (const b of s.blocks) {
       const t = PM.TYPES[b.type], x = b.x * CELL + gp / 2, y = b.y * CELL + gp / 2, w = Math.max(4, b.w * CELL - gp), h = Math.max(4, b.h * CELL - gp);
       const bw = b.bw ? Math.max(1, b.bw * CELL / 40) : 0;
-      if (s.shadow) { const sh = s.shadow * CELL / 40; rr(g, x + sh, y + sh, w, h, rad); g.fillStyle = b.border; g.fill(); }
+      if (s.shadow) { const sh = s.shadow * CELL / 40; rr(g, x + sh, y + sh, w, h, rad); g.fillStyle = s.shadowColor || b.border; g.fill(); }
       rr(g, x, y, w, h, rad); g.fillStyle = b.fill; g.fill();
       g.save(); rr(g, x + bw, y + bw, w - 2 * bw, h - 2 * bw, rad - bw); g.clip();
       const ix = x + bw, iy = y + bw, iw = w - 2 * bw, ih = h - 2 * bw;
@@ -99,11 +108,12 @@ window.PM = window.PM || {};
       const fid = b.font || s.font, fam = { css: PM.fontCss(fid), r: PM.fontWeight(fid, false), b: PM.fontWeight(fid, true) };
       if (t.kind === 'text') drawText(g, b, ix, iy, iw, ih, fam);
       if (t.kind === 'timeline') drawTimeline(g, b, ix, iy, iw, ih, fam);
-      if (t.kind === 'image' && b.imgKey) { const im = await loadImg(PM.imgs[b.imgKey]); if (im) cover(g, im, ix, iy, iw, ih); }
+      if (t.kind === 'image' && b.imgKey) { const im = await loadImg(PM.imgs[b.imgKey]); if (im) cover(g, im, ix, iy, iw, ih, PM.cropOf(b)); }
       if (t.kind === 'color') {
-        if (b.imgKey) { const im = await loadImg(PM.imgs[b.imgKey]); if (im) cover(g, im, ix, iy, iw, ih * 0.75); }
+        const sp = (b.split || 75) / 100;
+        if (b.imgKey) { const im = await loadImg(PM.imgs[b.imgKey]); if (im) { g.save(); g.beginPath(); g.rect(ix, iy, iw, ih * sp); g.clip(); cover(g, im, ix, iy, iw, ih * sp, PM.cropOf(b)); g.restore(); } }
         const cols = b.colors.slice(0, b.count), sw = iw / cols.length;
-        cols.forEach((c, i) => { g.fillStyle = c; g.fillRect(ix + i * sw, iy + ih * 0.75, Math.ceil(sw), ih * 0.25 + 1); });
+        cols.forEach((c, i) => { g.fillStyle = c; g.fillRect(ix + i * sw, iy + ih * sp, Math.ceil(sw), ih * (1 - sp) + 1); });
       }
       g.restore();
       if (bw) { rr(g, x + bw / 2, y + bw / 2, w - bw, h - bw, rad - bw / 2); g.lineWidth = bw; g.strokeStyle = b.border; g.stroke(); }
