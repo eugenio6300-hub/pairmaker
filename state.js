@@ -17,7 +17,7 @@ window.PM = window.PM || {};
   };
 
   PM.MAX = 20;
-  PM.state = { cols: 8, rows: 10, blocks: [], bg: '#ffffff', gap: 0, radius: 0, theme: 'mono', style: 'modern', shadow: 0 };
+  PM.state = { cols: 8, rows: 10, blocks: [], bg: '#ffffff', gap: 0, radius: 0, theme: 'mono', style: 'modern', shadow: 0, font: 'sys' };
   PM.palette = [];       // 최근에 쓴 색 (최대 16개)
   PM.imgs = {};          // 이미지 데이터는 스냅샷에서 빼서 따로 보관
   PM.sel = null;
@@ -30,7 +30,7 @@ window.PM = window.PM || {};
     const t = PM.TYPES[type];
     const b = {
       id: PM.uid(), type, x, y, w, h,
-      border: '#2b2b2b', bw: 2, fill: '#ffffff', color: '#222222'
+      border: '#2b2b2b', bw: 2, fill: '#ffffff', color: '#222222', font: ''
     };
     if (t.kind === 'text') Object.assign(b, { text: '', align: 'center', bold: false, italic: false, underline: false, hl: '', size: t.size });
     if (t.kind === 'image') b.imgKey = null;
@@ -42,7 +42,7 @@ window.PM = window.PM || {};
   // 예전 저장본에 없는 항목을 채움
   PM.fix = function (s) {
     if (!s.bg) s.bg = '#ffffff';
-    s.gap = s.gap || 0; s.radius = s.radius || 0; s.theme = s.theme || 'mono'; s.style = s.style || 'modern'; s.shadow = s.shadow || 0;
+    s.gap = s.gap || 0; s.radius = s.radius || 0; s.theme = s.theme || 'mono'; s.style = s.style || 'modern'; s.shadow = s.shadow || 0; s.font = s.font || 'sys';
     return s;
   };
 

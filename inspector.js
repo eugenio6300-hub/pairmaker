@@ -48,6 +48,15 @@ window.PM = window.PM || {};
     i.addEventListener('input', () => { obj[key] = +i.value; out.textContent = i.value; live(); });
     return row(label, h('span', { class: 'rng' }, [i, out]));
   }
+  // 글꼴 고르기. inherit=true 이면 맨 위에 '전체 설정 따르기' 항목을 둠
+  function fontIn(obj, key, label, inherit) {
+    const sel = h('select', { class: 'fsel' });
+    if (inherit) sel.appendChild(h('option', { value: '', text: '전체 설정 따르기' }));
+    PM.FONTS.forEach(f => sel.appendChild(h('option', { value: f.id, text: f.name })));
+    sel.value = obj[key] || (inherit ? '' : 'sys');
+    sel.addEventListener('change', () => { obj[key] = sel.value; PM.useFont(sel.value || PM.state.font).then(() => { PM.renderBlocks(); }); live(); PM.commit(); });
+    return row(label, sel);
+  }
   function toggle(b, key, text, cls) {
     const t = h('button', { type: 'button', class: 'tg ' + (cls || '') + (b[key] ? ' on' : ''), text });
     t.addEventListener('click', () => { b[key] = !b[key]; t.classList.toggle('on', b[key]); live(); });
@@ -72,6 +81,7 @@ window.PM = window.PM || {};
       }));
       box.appendChild(al);
       box.appendChild(h('div', { class: 'tgs' }, [toggle(b, 'bold', 'B', 'b'), toggle(b, 'italic', 'I', 'i'), toggle(b, 'underline', 'U', 'u')]));
+      box.appendChild(fontIn(b, 'font', '글꼴', true));
       box.appendChild(rangeIn(b, 'size', '글자 크기', 8, 72));
       box.appendChild(colorIn(b, 'color', '글자 색'));
       const hl = h('input', { type: 'color', value: b.hl || '#ffec99' });
@@ -103,6 +113,7 @@ window.PM = window.PM || {};
     }
 
     if (t.kind === 'timeline') {
+      box.appendChild(fontIn(b, 'font', '글꼴', true));
       box.appendChild(colorIn(b, 'color', '글자 색'));
       const list = h('div', { class: 'tlist' });
       const draw = () => {
@@ -132,6 +143,12 @@ window.PM = window.PM || {};
     const S = PM.state;
     box.appendChild(h('h2', { text: '전체 설정' }));
     const redraw = () => { PM.renderAll(); PM.commit(); };
+
+    box.appendChild(h('h3', { text: '전체 둥글기' }));
+    box.appendChild(rangeIn(S, 'radius', '블록 모서리 둥글기', 0, 40));
+
+    box.appendChild(h('h3', { text: '글꼴' }));
+    box.appendChild(fontIn(S, 'font', '전체 글꼴', false));
 
     box.appendChild(h('h3', { text: '스타일' }));
     const sg = h('div', { class: 'styles' });
@@ -167,7 +184,6 @@ window.PM = window.PM || {};
     box.appendChild(h('h3', { text: '세부 조절' }));
     box.appendChild(colorIn(S, 'bg', '배경 색'));
     box.appendChild(rangeIn(S, 'gap', '블록 사이 여백', 0, 20));
-    box.appendChild(rangeIn(S, 'radius', '모서리 둥글기', 0, 24));
     box.appendChild(rangeIn(S, 'shadow', '그림자', 0, 10));
 
     box.appendChild(h('h3', { text: '템플릿' }));

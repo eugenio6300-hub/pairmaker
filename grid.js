@@ -9,7 +9,8 @@ window.PM = window.PM || {};
   PM.layout = function () {
     const st = $('stage'), s = PM.state;
     const w = st.clientWidth - 32, h = st.clientHeight - 32;
-    cell = Math.max(14, Math.floor(Math.min(w / s.cols, h / s.rows, 72)));
+    const fit = Math.max(14, Math.floor(Math.min(w / s.cols, h / s.rows, 72)));
+    cell = Math.max(8, Math.round(fit * (PM.zoom || 1)));
     const b = $('board');
     b.style.width = s.cols * cell + 'px';
     b.style.height = s.rows * cell + 'px';
@@ -48,6 +49,7 @@ window.PM = window.PM || {};
       border: (b.bw ? Math.max(1, b.bw * c / 40) : 0) + 'px solid ' + b.border
     });
     e.dataset.id = b.id;
+    e.style.fontFamily = PM.fontCss(b.font || PM.state.font);
     if (t.kind === 'text') e.appendChild(textInner(b));
     if (t.kind === 'image') e.appendChild(imgInner(b.imgKey, '100%'));
     if (t.kind === 'timeline') e.appendChild(b.type === 'tl_h' ? tlH(b) : tlV(b));
@@ -62,7 +64,7 @@ window.PM = window.PM || {};
   }
 
   function textInner(b) {
-    const wrap = el('div', 'txt', { padding: 0.2 * cell + 'px', textAlign: b.align, justifyContent: 'center' });
+    const wrap = el('div', 'txt', { padding: `${0.05 * cell}px ${0.2 * cell}px`, textAlign: b.align, justifyContent: 'center' });
     const sp = el('span', b.text ? '' : 'ph', {
       fontSize: PM.fs(b.size) + 'px',
       fontWeight: b.bold ? 700 : 400, fontStyle: b.italic ? 'italic' : 'normal',
@@ -131,7 +133,7 @@ window.PM = window.PM || {};
     return { w: Math.min(nw, w), h: Math.min(nh, h) };
   }
 
-  let mode = null, start = null, drag = null, rubber = null, changed = false, lastTap = { id: null, t: 0 };
+  let mode = null, start = null, drag = null, rubber = null, changed = false, dragged = false, lastTap = { id: null, t: 0 };
 
   function hideMenu() {
     $('menu').hidden = true;
@@ -207,12 +209,27 @@ window.PM = window.PM || {};
         m.style.top = Math.max(8, Math.min(innerHeight - mh - 8, ev.clientY + 8)) + 'px';
       } else { hideMenu(); PM.toast('이미 블록이 있는 칸은 선택할 수 없습니다.'); }
     } else if (changed) PM.commit();
-    else if (mode === 'move' && drag) {              // 두 번 누르기(마우스 더블클릭, 터치 더블탭 공통)
-      const b = PM.get(drag.id), now = Date.now();
-      if (b && lastTap.id === b.id && now - lastTap.t < 400 && /image|color/.test(PM.TYPES[b.type].kind)) { PM.pickImage(b.id); lastTap = { id: null, t: 0 }; }
-      else lastTap = { id: drag.id, t: now };
-    }
+    dragged = changed || mode === 'select';
+    setTimeout(() => { dragged = false; }, 0);
     mode = null;
+  }
+
+  // 드래그를 중간에 끊을 때(두 손가락 제스처, 브라우저가 터치를 가져갈 때): 하던 동작을 취소하고 되돌림
+  PM.abortDrag = function () {
+    if (!mode) return;
+    if (mode === 'select') hideMenu();
+    else if (changed && PM.hist[PM.hi]) { PM.state = JSON.parse(PM.hist[PM.hi]); PM.renderAll(); }
+    mode = null; changed = false;
+  };
+
+  // 같은 이미지/컬러 블록을 두 번 누르면 사진 고르기 (click 기반이라 iOS에서도 파일 선택이 열림)
+  function onClick(ev) {
+    if (dragged) return;
+    const e = ev.target.closest('.block'); if (!e) return;
+    const b = PM.get(e.dataset.id), now = Date.now();
+    if (!b || !/image|color/.test(PM.TYPES[b.type].kind)) return;
+    if (lastTap.id === b.id && now - lastTap.t < 450) { lastTap = { id: null, t: 0 }; PM.pickImage(b.id); }
+    else lastTap = { id: b.id, t: now };
   }
 
   PM.buildMenu = function () {
@@ -244,7 +261,8 @@ window.PM = window.PM || {};
     b.addEventListener('pointerdown', onDown);
     b.addEventListener('pointermove', onMove);
     b.addEventListener('pointerup', onUp);
-    b.addEventListener('pointercancel', onUp);
+    b.addEventListener('pointercancel', () => PM.abortDrag());
+    b.addEventListener('click', onClick);
     new ResizeObserver(() => { PM.layout(); PM.renderBlocks(); }).observe($('stage'));
     PM.buildMenu();
   };

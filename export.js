@@ -1,7 +1,6 @@
 /* export.js - 캔버스로 직접 그려서 PNG로 내보내기 (화면과 같은 규칙으로 계산) */
 window.PM = window.PM || {};
 (function (PM) {
-  const FONT = '"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
   const CELL = 60, SCALE = 2;
 
   const loadImg = url => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = url; });
@@ -24,7 +23,7 @@ window.PM = window.PM || {};
     return lines;
   }
 
-  function drawText(g, b, x, y, w, h) {
+  function drawText(g, b, x, y, w, h, FONT) {
     if (!b.text) return;
     const k = CELL / 40, fs = b.size * k, pad = 0.2 * CELL, lh = fs * 1.35;
     g.font = `${b.italic ? 'italic ' : ''}${b.bold ? 700 : 400} ${fs}px ${FONT}`;
@@ -46,7 +45,7 @@ window.PM = window.PM || {};
     g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2 * CELL / 40; g.strokeStyle = col; g.stroke(); g.fillStyle = col;
   }
 
-  function drawTimeline(g, b, x, y, w, h) {
+  function drawTimeline(g, b, x, y, w, h, FONT) {
     const k = CELL / 40, n = b.items.length;
     g.fillStyle = b.color; g.strokeStyle = b.color; g.textBaseline = 'middle'; g.textAlign = 'center';
     if (b.type === 'tl_h') {
@@ -83,6 +82,7 @@ window.PM = window.PM || {};
   }
 
   PM.renderCanvas = async function () {
+    await PM.useFonts();                                 // 글꼴이 다 불러와진 뒤에 그림
     const s = PM.state, W = s.cols * CELL, H = s.rows * CELL;
     const cv = document.createElement('canvas'); cv.width = W * SCALE; cv.height = H * SCALE;
     const g = cv.getContext('2d'); g.scale(SCALE, SCALE);
@@ -96,8 +96,9 @@ window.PM = window.PM || {};
       g.save(); rr(g, x + bw, y + bw, w - 2 * bw, h - 2 * bw, rad - bw); g.clip();
       const ix = x + bw, iy = y + bw, iw = w - 2 * bw, ih = h - 2 * bw;
       g.textAlign = 'left';
-      if (t.kind === 'text') drawText(g, b, ix, iy, iw, ih);
-      if (t.kind === 'timeline') drawTimeline(g, b, ix, iy, iw, ih);
+      const fam = PM.fontCss(b.font || s.font);
+      if (t.kind === 'text') drawText(g, b, ix, iy, iw, ih, fam);
+      if (t.kind === 'timeline') drawTimeline(g, b, ix, iy, iw, ih, fam);
       if (t.kind === 'image' && b.imgKey) { const im = await loadImg(PM.imgs[b.imgKey]); if (im) cover(g, im, ix, iy, iw, ih); }
       if (t.kind === 'color') {
         if (b.imgKey) { const im = await loadImg(PM.imgs[b.imgKey]); if (im) cover(g, im, ix, iy, iw, ih * 0.75); }

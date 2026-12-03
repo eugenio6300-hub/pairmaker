@@ -11,6 +11,10 @@ window.PM = window.PM || {};
 
   // bg 배경, fill 칸, fill2 이미지 칸, text 글자, accent 강조, on 강조 위 글자, border 진한 선, line 옅은 선
   PM.THEMES = [
+    { id: 'bw',     name: '흑백',     bg: '#ffffff', fill: '#ffffff', fill2: '#e9e9e9', text: '#000000', accent: '#000000', on: '#ffffff', border: '#000000', line: '#d6d6d6' },
+    { id: 'blue',   name: '파랑',     bg: '#e8f0ff', fill: '#ffffff', fill2: '#cfdcff', text: '#0b1d4d', accent: '#2a5bff', on: '#ffffff', border: '#0b1d4d', line: '#d0dcfa' },
+    { id: 'yellow', name: '노랑',     bg: '#fff8d6', fill: '#fffdf0', fill2: '#ffe98a', text: '#2b2400', accent: '#f5c400', on: '#2b2400', border: '#2b2400', line: '#eee2a4' },
+    { id: 'mint',   name: '민트',     bg: '#e3f7f1', fill: '#ffffff', fill2: '#bfeede', text: '#0d3b32', accent: '#1fb99a', on: '#062b24', border: '#0d3b32', line: '#cdeee4' },
     { id: 'mono',   name: '모노',     bg: '#f3f2ef', fill: '#ffffff', fill2: '#e4e2dd', text: '#141414', accent: '#141414', on: '#ffffff', border: '#141414', line: '#e2e0db' },
     { id: 'dusk',   name: '더스크',   bg: '#0f1015', fill: '#181a22', fill2: '#262838', text: '#e9e8f0', accent: '#c7b8ff', on: '#14121f', border: '#c7b8ff', line: '#2a2d38' },
     { id: 'sage',   name: '세이지',   bg: '#e7eae1', fill: '#f6f7f2', fill2: '#cfd6c6', text: '#1f2a22', accent: '#3c4a3e', on: '#f6f7f2', border: '#1f2a22', line: '#d3d8cb' },
@@ -80,7 +84,7 @@ window.PM = window.PM || {};
 
   // 블록 목록: [종류, x, y, 가로칸, 세로칸, 옵션]
   PM.TEMPLATES = [
-    { id: 'basic', name: '기본 프로필', cols: 8, rows: 10, theme: 'mono', style: 'modern', blocks: [
+    { id: 'basic', name: '기본 프로필', cols: 8, rows: 10, theme: 'bw', style: 'modern', blocks: [
       ['text_l', 0, 0, 8, 1, { text: '캐릭터 이름' }],
       ['img_s', 0, 1, 4, 4],
       ['text_m', 4, 1, 4, 2, { text: '나이 · 직업\n한 줄 소개', align: 'left' }],
@@ -132,7 +136,7 @@ window.PM = window.PM || {};
     t.blocks.forEach(([type, x, y, w, h, o]) => {
       const b = PM.newBlock(type, x, y, w, h);
       Object.assign(b, o || {});
-      if (type === 'text_l') { b.size = 20; b.bold = true; }
+      if (type === 'text_l') { b.size = 16; b.bold = true; }
       PM.state.blocks.push(b);
     });
     PM.applyLook();

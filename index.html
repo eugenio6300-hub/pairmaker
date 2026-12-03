@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <title>페어틀 메이커 프로토타입</title>
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <header>
@@ -27,7 +27,10 @@
 </header>
 <p class="steps"><b>1</b> 격자를 드래그해 칸 선택 <b>2</b> 블록 종류 고르기 <b>3</b> 오른쪽에서 꾸미기</p>
 <main>
-  <section id="stage"><div id="board"></div></section>
+  <div class="stagewrap">
+    <section id="stage"><div id="board"></div></section>
+    <div class="zoom"><button id="zoomOut" type="button" class="btn ghost" aria-label="축소">−</button><button id="zoomVal" type="button" class="btn ghost" title="눌러서 100%로">100%</button><button id="zoomIn" type="button" class="btn ghost" aria-label="확대">+</button></div>
+  </div>
   <aside id="panel">
     <button id="sheetbtn" type="button">꾸미기 패널 접기 / 펴기</button>
     <div id="inspector"></div>
@@ -38,11 +41,13 @@
 <div id="toast"></div>
 <input type="file" id="file" accept="image/*" hidden>
 
-<script src="state.js?v=3"></script>
-<script src="grid.js?v=3"></script>
-<script src="templates.js?v=3"></script>
-<script src="inspector.js?v=3"></script>
-<script src="export.js?v=3"></script>
-<script src="main.js?v=3"></script>
+<script src="fonts.js?v=4"></script>
+<script src="state.js?v=4"></script>
+<script src="grid.js?v=4"></script>
+<script src="templates.js?v=4"></script>
+<script src="inspector.js?v=4"></script>
+<script src="export.js?v=4"></script>
+<script src="touch.js?v=4"></script>
+<script src="main.js?v=4"></script>
 </body>
 </html>
