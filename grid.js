@@ -1,0 +1,255 @@
+/* grid.js - 격자 화면 그리기와 마우스/터치 조작 */
+window.PM = window.PM || {};
+(function (PM) {
+  const $ = id => document.getElementById(id);
+  let cell = 40;
+  PM.cell = () => cell;
+  PM.fs = (size) => size * cell / 40;            // 글자 크기를 칸 크기에 비례시킴 (내보내기와 같은 식)
+
+  PM.layout = function () {
+    const st = $('stage'), s = PM.state;
+    const w = st.clientWidth - 32, h = st.clientHeight - 32;
+    cell = Math.max(14, Math.floor(Math.min(w / s.cols, h / s.rows, 72)));
+    const b = $('board');
+    b.style.width = s.cols * cell + 'px';
+    b.style.height = s.rows * cell + 'px';
+    b.style.backgroundSize = cell + 'px ' + cell + 'px';
+  };
+
+  PM.renderBlocks = function () {
+    const board = $('board');
+    board.querySelectorAll('.block').forEach(e => e.remove());
+    PM.state.blocks.forEach(b => board.appendChild(blockEl(b)));
+  };
+
+  PM.renderAll = function () {
+    PM.layout(); PM.renderBlocks();
+    $('cols').value = PM.state.cols; $('rows').value = PM.state.rows;
+    PM.renderInspector();
+  };
+
+  function el(tag, cls, css, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (css) Object.assign(e.style, css);
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  function blockEl(b) {
+    const t = PM.TYPES[b.type], c = cell;
+    const e = el('div', 'block' + (PM.sel === b.id ? ' sel' : ''), {
+      left: b.x * c + 'px', top: b.y * c + 'px', width: b.w * c + 'px', height: b.h * c + 'px',
+      background: b.fill, color: b.color,
+      border: (b.bw ? Math.max(1, b.bw * c / 40) : 0) + 'px solid ' + b.border
+    });
+    e.dataset.id = b.id;
+    if (t.kind === 'text') e.appendChild(textInner(b));
+    if (t.kind === 'image') e.appendChild(imgInner(b.imgKey, '100%'));
+    if (t.kind === 'timeline') e.appendChild(b.type === 'tl_h' ? tlH(b) : tlV(b));
+    if (t.kind === 'color') {
+      e.appendChild(imgInner(b.imgKey, '75%'));
+      const bar = el('div', 'cbar');
+      b.colors.slice(0, b.count).forEach(col => bar.appendChild(el('i', null, { background: col })));
+      e.appendChild(bar);
+    }
+    if (PM.sel === b.id) e.appendChild(el('div', 'handle'));
+    return e;
+  }
+
+  function textInner(b) {
+    const wrap = el('div', 'txt', { padding: 0.2 * cell + 'px', textAlign: b.align, justifyContent: 'center' });
+    const sp = el('span', b.text ? '' : 'ph', {
+      fontSize: PM.fs(b.size) + 'px',
+      fontWeight: b.bold ? 700 : 400, fontStyle: b.italic ? 'italic' : 'normal',
+      textDecoration: b.underline ? 'underline' : 'none',
+      background: b.hl || 'transparent'
+    }, b.text || '텍스트를 입력하세요');
+    wrap.appendChild(sp);
+    return wrap;
+  }
+
+  function imgInner(key, height) {
+    const box = el('div', 'img', { height });
+    if (key && PM.imgs[key]) {
+      const i = el('img'); i.src = PM.imgs[key]; i.draggable = false; box.appendChild(i);
+    } else {
+      box.classList.add('empty');
+      box.appendChild(el('span', null, { fontSize: Math.max(10, cell * 0.3) + 'px' }, '두 번 눌러서 이미지 추가'));
+    }
+    return box;
+  }
+
+  function tlH(b) {
+    const w = el('div', 'tl'), n = b.items.length, k = cell / 40;
+    w.appendChild(el('div', 'line h'));
+    b.items.forEach((it, i) => {
+      const x = (i + 0.5) / n * 100 + '%';
+      w.appendChild(el('div', 'dot', { left: x, top: '50%' }));
+      w.appendChild(el('div', 'lab d', { left: x, bottom: '56%', width: 100 / n + '%', fontSize: 12 * k + 'px' }, it.d));
+      w.appendChild(el('div', 'lab', { left: x, top: '56%', width: 100 / n + '%', fontSize: 11 * k + 'px' }, it.t));
+    });
+    return w;
+  }
+
+  function tlV(b) {
+    const w = el('div', 'tl'), n = b.items.length, k = cell / 40;
+    w.appendChild(el('div', 'line v', { left: 0.5 * cell + 'px' }));
+    b.items.forEach((it, i) => {
+      const y = (i + 0.5) / n * 100 + '%';
+      w.appendChild(el('div', 'dot', { left: 0.5 * cell + 'px', top: y }));
+      const l = el('div', 'vlab', { top: y, left: 0.9 * cell + 'px', right: 0.2 * cell + 'px' });
+      l.appendChild(el('b', null, { fontSize: 12 * k + 'px' }, it.d));
+      l.appendChild(el('span', null, { fontSize: 11 * k + 'px' }, it.t));
+      w.appendChild(l);
+    });
+    return w;
+  }
+
+  /* ---------- 조작 ---------- */
+  const boards = () => $('board');
+  const inside = r => r.x >= 0 && r.y >= 0 && r.x + r.w <= PM.state.cols && r.y + r.h <= PM.state.rows;
+  const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  const free = (r, ignore) => inside(r) && !PM.state.blocks.some(b => b.id !== ignore && overlap(r, b));
+
+  function cellAt(ev) {
+    const r = boards().getBoundingClientRect();
+    return {
+      x: Math.min(PM.state.cols - 1, Math.max(0, Math.floor((ev.clientX - r.left) / cell))),
+      y: Math.min(PM.state.rows - 1, Math.max(0, Math.floor((ev.clientY - r.top) / cell)))
+    };
+  }
+
+  // 선택 영역 안에 비율을 맞춰 넣기 (이미지 계열)
+  function fitRatio(w, h, r) {
+    let nw = w, nh = Math.max(1, Math.round(w / r));
+    if (nh > h) { nh = h; nw = Math.max(1, Math.round(h * r)); }
+    return { w: Math.min(nw, w), h: Math.min(nh, h) };
+  }
+
+  let mode = null, start = null, drag = null, rubber = null, changed = false, lastTap = { id: null, t: 0 };
+
+  function hideMenu() {
+    $('menu').hidden = true;
+    if (rubber) { rubber.remove(); rubber = null; }
+    PM.pending = null;
+  }
+  PM.hideMenu = hideMenu;
+
+  PM.openPanel = () => $('panel').classList.remove('collapsed');
+  function select(id) { PM.sel = id; if (id) PM.openPanel(); PM.renderBlocks(); PM.renderInspector(); }
+  PM.select = select;
+
+  function onDown(ev) {
+    hideMenu();
+    const handle = ev.target.closest('.handle'), blEl = ev.target.closest('.block');
+    const c = cellAt(ev);
+    changed = false;
+    if (blEl) {
+      const b = PM.get(blEl.dataset.id);
+      if (PM.sel !== b.id) select(b.id);
+      mode = handle ? 'resize' : 'move';
+      drag = { id: b.id, dx: c.x - b.x, dy: c.y - b.y };
+    } else {
+      if (PM.sel) select(null);
+      mode = 'select'; start = c;
+      rubber = el('div', 'rubber'); boards().appendChild(rubber);
+      drawRubber(c);
+    }
+    boards().setPointerCapture(ev.pointerId);
+    ev.preventDefault();
+  }
+
+  function rectOf(c) {
+    const x = Math.min(start.x, c.x), y = Math.min(start.y, c.y);
+    return { x, y, w: Math.abs(start.x - c.x) + 1, h: Math.abs(start.y - c.y) + 1 };
+  }
+
+  function drawRubber(c) {
+    const r = rectOf(c);
+    Object.assign(rubber.style, { left: r.x * cell + 'px', top: r.y * cell + 'px', width: r.w * cell + 'px', height: r.h * cell + 'px' });
+    rubber.classList.toggle('bad', !free(r));
+    return r;
+  }
+
+  function onMove(ev) {
+    if (!mode) return;
+    const c = cellAt(ev);
+    if (mode === 'select') { drawRubber(c); return; }
+    const b = PM.get(drag.id); if (!b) return;
+    let r;
+    if (mode === 'move') r = { x: c.x - drag.dx, y: c.y - drag.dy, w: b.w, h: b.h };
+    else {
+      r = { x: b.x, y: b.y, w: Math.max(1, c.x - b.x + 1), h: Math.max(1, c.y - b.y + 1) };
+      const ratio = PM.TYPES[b.type].ratio;
+      if (ratio) Object.assign(r, fitRatio(r.w, r.h, ratio));
+    }
+    if (free(r, b.id) && (r.x !== b.x || r.y !== b.y || r.w !== b.w || r.h !== b.h)) {
+      Object.assign(b, r); changed = true; PM.renderBlocks();
+    }
+  }
+
+  function onUp(ev) {
+    if (!mode) return;
+    if (mode === 'select') {
+      const r = rectOf(cellAt(ev));
+      if (free(r)) {
+        PM.pending = r;
+        const m = $('menu');
+        m.hidden = false;
+        const mw = m.offsetWidth, mh = m.offsetHeight;
+        m.style.left = Math.max(8, Math.min(innerWidth - mw - 8, ev.clientX + 8)) + 'px';
+        m.style.top = Math.max(8, Math.min(innerHeight - mh - 8, ev.clientY + 8)) + 'px';
+      } else { hideMenu(); PM.toast('이미 블록이 있는 칸은 선택할 수 없습니다.'); }
+    } else if (changed) PM.commit();
+    else if (mode === 'move' && drag) {              // 두 번 누르기(마우스 더블클릭, 터치 더블탭 공통)
+      const b = PM.get(drag.id), now = Date.now();
+      if (b && lastTap.id === b.id && now - lastTap.t < 400 && /image|color/.test(PM.TYPES[b.type].kind)) { PM.pickImage(b.id); lastTap = { id: null, t: 0 }; }
+      else lastTap = { id: drag.id, t: now };
+    }
+    mode = null;
+  }
+
+  PM.buildMenu = function () {
+    const m = $('menu'); m.innerHTML = '';
+    m.appendChild(el('div', 'mt', null, '이 칸에 넣을 블록'));
+    let group = '';
+    Object.keys(PM.TYPES).forEach(k => {
+      const t = PM.TYPES[k];
+      if (t.group !== group) { group = t.group; m.appendChild(el('div', 'mg', null, group)); }
+      const btn = el('button', null, null, t.label);
+      btn.type = 'button';
+      btn.addEventListener('click', () => addBlock(k));
+      m.appendChild(btn);
+    });
+  };
+
+  function addBlock(type) {
+    const r = PM.pending; if (!r) return;
+    const ratio = PM.TYPES[type].ratio;
+    const f = ratio ? fitRatio(r.w, r.h, ratio) : { w: r.w, h: r.h };
+    const b = PM.newBlock(type, r.x, r.y, f.w, f.h);
+    PM.state.blocks.push(b);
+    hideMenu(); PM.sel = b.id; PM.openPanel();
+    PM.renderBlocks(); PM.renderInspector(); PM.commit();
+  }
+
+  PM.initGrid = function () {
+    const b = boards();
+    b.addEventListener('pointerdown', onDown);
+    b.addEventListener('pointermove', onMove);
+    b.addEventListener('pointerup', onUp);
+    b.addEventListener('pointercancel', onUp);
+    new ResizeObserver(() => { PM.layout(); PM.renderBlocks(); }).observe($('stage'));
+    PM.buildMenu();
+  };
+
+  // 격자 크기 변경: 블록이 잘리면 거절
+  PM.resizeGrid = function (cols, rows) {
+    cols = Math.min(PM.MAX, Math.max(1, cols | 0)); rows = Math.min(PM.MAX, Math.max(1, rows | 0));
+    const cut = PM.state.blocks.some(b => b.x + b.w > cols || b.y + b.h > rows);
+    if (cut) { PM.toast('블록이 잘리는 크기입니다. 블록을 먼저 옮기거나 지워 주세요.'); PM.renderAll(); return; }
+    PM.state.cols = cols; PM.state.rows = rows;
+    PM.renderAll(); PM.commit();
+  };
+})(window.PM);

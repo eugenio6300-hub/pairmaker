@@ -1,0 +1,119 @@
+/* export.js - 캔버스로 직접 그려서 PNG로 내보내기 (화면과 같은 규칙으로 계산) */
+window.PM = window.PM || {};
+(function (PM) {
+  const FONT = '"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+  const CELL = 60, SCALE = 2;
+
+  const loadImg = url => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = url; });
+
+  function cover(g, im, x, y, w, h) {
+    const s = Math.max(w / im.width, h / im.height), sw = w / s, sh = h / s;
+    g.drawImage(im, (im.width - sw) / 2, (im.height - sh) / 2, sw, sh, x, y, w, h);
+  }
+
+  // 글자 단위로 줄바꿈 (화면의 word-break: break-all 과 같은 결과)
+  function wrap(g, text, maxW) {
+    const lines = [];
+    String(text).split('\n').forEach(p => {
+      let cur = '';
+      for (const ch of p) {
+        if (cur && g.measureText(cur + ch).width > maxW) { lines.push(cur); cur = ch; } else cur += ch;
+      }
+      lines.push(cur);
+    });
+    return lines;
+  }
+
+  function drawText(g, b, x, y, w, h) {
+    if (!b.text) return;
+    const k = CELL / 40, fs = b.size * k, pad = 0.2 * CELL, lh = fs * 1.35;
+    g.font = `${b.italic ? 'italic ' : ''}${b.bold ? 700 : 400} ${fs}px ${FONT}`;
+    g.textBaseline = 'middle'; g.fillStyle = b.color;
+    const lines = wrap(g, b.text, w - pad * 2);
+    let ty = y + (h - lines.length * lh) / 2 + lh / 2;
+    lines.forEach(line => {
+      const tw = g.measureText(line).width;
+      const tx = b.align === 'left' ? x + pad : b.align === 'right' ? x + w - pad - tw : x + (w - tw) / 2;
+      if (b.hl) { g.fillStyle = b.hl; g.fillRect(tx, ty - lh / 2, tw, lh); g.fillStyle = b.color; }
+      g.fillText(line, tx, ty);
+      if (b.underline) g.fillRect(tx, ty + fs * 0.45, tw, Math.max(1, fs / 14));
+      ty += lh;
+    });
+  }
+
+  function dot(g, x, y, col) {
+    g.beginPath(); g.arc(x, y, 5 * CELL / 40, 0, Math.PI * 2);
+    g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2 * CELL / 40; g.strokeStyle = col; g.stroke(); g.fillStyle = col;
+  }
+
+  function drawTimeline(g, b, x, y, w, h) {
+    const k = CELL / 40, n = b.items.length;
+    g.fillStyle = b.color; g.strokeStyle = b.color; g.textBaseline = 'middle'; g.textAlign = 'center';
+    if (b.type === 'tl_h') {
+      g.lineWidth = 2 * k; g.beginPath(); g.moveTo(x + 6 * k, y + h / 2); g.lineTo(x + w - 6 * k, y + h / 2); g.stroke();
+      b.items.forEach((it, i) => {
+        const cx = x + (i + 0.5) / n * w, slot = w / n - 8 * k;
+        dot(g, cx, y + h / 2, b.color);
+        g.font = `700 ${12 * k}px ${FONT}`; g.fillText(it.d, cx, y + h * 0.44 - 8 * k, slot);
+        g.font = `400 ${11 * k}px ${FONT}`;
+        wrap(g, it.t, slot).forEach((ln, j) => g.fillText(ln, cx, y + h * 0.56 + (j + 0.5) * 11 * k * 1.3));
+      });
+    } else {
+      const lx = x + 0.5 * CELL;
+      g.lineWidth = 2 * k; g.beginPath(); g.moveTo(lx, y + 6 * k); g.lineTo(lx, y + h - 6 * k); g.stroke();
+      g.textAlign = 'left';
+      b.items.forEach((it, i) => {
+        const cy = y + (i + 0.5) / n * h, tx = x + 0.9 * CELL, slot = w - 0.9 * CELL - 0.2 * CELL;
+        dot(g, lx, cy, b.color);
+        g.font = `400 ${11 * k}px ${FONT}`;
+        const lines = wrap(g, it.t, slot), lh = 11 * k * 1.3, total = 12 * k * 1.3 + lines.length * lh;
+        let ty = cy - total / 2 + 6 * k;
+        g.font = `700 ${12 * k}px ${FONT}`; g.fillText(it.d, tx, ty);
+        g.font = `400 ${11 * k}px ${FONT}`; ty += 12 * k * 1.3 / 2 + lh / 2;
+        lines.forEach(ln => { g.fillText(ln, tx, ty); ty += lh; });
+      });
+    }
+    g.textAlign = 'left';
+  }
+
+  PM.renderCanvas = async function () {
+    const s = PM.state, W = s.cols * CELL, H = s.rows * CELL;
+    const cv = document.createElement('canvas'); cv.width = W * SCALE; cv.height = H * SCALE;
+    const g = cv.getContext('2d'); g.scale(SCALE, SCALE);
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
+    for (const b of s.blocks) {
+      const t = PM.TYPES[b.type], x = b.x * CELL, y = b.y * CELL, w = b.w * CELL, h = b.h * CELL;
+      const bw = b.bw ? Math.max(1, b.bw * CELL / 40) : 0;
+      g.fillStyle = b.fill; g.fillRect(x, y, w, h);
+      g.save(); g.beginPath(); g.rect(x + bw, y + bw, w - 2 * bw, h - 2 * bw); g.clip();
+      const ix = x + bw, iy = y + bw, iw = w - 2 * bw, ih = h - 2 * bw;
+      g.textAlign = 'left';
+      if (t.kind === 'text') drawText(g, b, ix, iy, iw, ih);
+      if (t.kind === 'timeline') drawTimeline(g, b, ix, iy, iw, ih);
+      if (t.kind === 'image' && b.imgKey) { const im = await loadImg(PM.imgs[b.imgKey]); if (im) cover(g, im, ix, iy, iw, ih); }
+      if (t.kind === 'color') {
+        if (b.imgKey) { const im = await loadImg(PM.imgs[b.imgKey]); if (im) cover(g, im, ix, iy, iw, ih * 0.75); }
+        const cols = b.colors.slice(0, b.count), sw = iw / cols.length;
+        cols.forEach((c, i) => { g.fillStyle = c; g.fillRect(ix + i * sw, iy + ih * 0.75, Math.ceil(sw), ih * 0.25 + 1); });
+      }
+      g.restore();
+      if (bw) { g.lineWidth = bw; g.strokeStyle = b.border; g.strokeRect(x + bw / 2, y + bw / 2, w - bw, h - bw); }
+    }
+    return cv;
+  };
+
+  PM.exportPNG = async function () {
+    PM.toast('이미지를 만드는 중입니다.');
+    const cv = await PM.renderCanvas();
+    const url = cv.toDataURL('image/png');
+    const m = document.getElementById('modal');
+    m.innerHTML = '';
+    const card = document.createElement('div'); card.className = 'card';
+    card.innerHTML = '<h2>PNG 미리보기</h2><p class="note">이미지를 길게 누르거나 오른쪽 클릭해서 저장하세요. 아래 버튼은 환경에 따라 막힐 수 있습니다.</p>';
+    const im = document.createElement('img'); im.src = url; im.className = 'prev';
+    const a = document.createElement('a'); a.href = url; a.download = 'pairtle.png'; a.textContent = 'PNG 다운로드'; a.className = 'btn';
+    const c = document.createElement('button'); c.type = 'button'; c.className = 'btn ghost'; c.textContent = '닫기'; c.onclick = () => { m.hidden = true; };
+    const bar = document.createElement('div'); bar.className = 'bar'; bar.append(a, c);
+    card.append(im, bar); m.appendChild(card); m.hidden = false;
+  };
+})(window.PM);

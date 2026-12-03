@@ -1,0 +1,106 @@
+/* state.js - 상태, 블록 종류, 실행 취소, 저장 */
+window.PM = window.PM || {};
+(function (PM) {
+  const KEY = 'pairtle-maker-proto-v1';
+
+  // 블록 종류. ratio = 가로/세로 비율(이미지 계열만), size = 글자 기본 크기(칸 40px 기준)
+  PM.TYPES = {
+    img_h:  { label: '이미지 가로', group: '이미지', ratio: 1.5, kind: 'image' },
+    img_v:  { label: '이미지 세로', group: '이미지', ratio: 2 / 3, kind: 'image' },
+    img_s:  { label: '이미지 정사각형', group: '이미지', ratio: 1, kind: 'image' },
+    text_l: { label: '큰 텍스트', group: '텍스트', size: 28, kind: 'text' },
+    text_m: { label: '중간 텍스트', group: '텍스트', size: 18, kind: 'text' },
+    text_s: { label: '작은 텍스트', group: '텍스트', size: 12, kind: 'text' },
+    tl_h:   { label: '타임라인 가로', group: '연표', kind: 'timeline' },
+    tl_v:   { label: '타임라인 세로', group: '연표', kind: 'timeline' },
+    color:  { label: '이미지 + 포인트 컬러', group: '컬러', kind: 'color' }
+  };
+
+  PM.MAX = 20;
+  PM.state = { cols: 8, rows: 10, blocks: [] };
+  PM.imgs = {};          // 이미지 데이터는 스냅샷에서 빼서 따로 보관
+  PM.sel = null;
+  PM.hist = [];
+  PM.hi = -1;
+
+  PM.uid = () => 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+  PM.newBlock = function (type, x, y, w, h) {
+    const t = PM.TYPES[type];
+    const b = {
+      id: PM.uid(), type, x, y, w, h,
+      border: '#2b2b2b', bw: 2, fill: '#ffffff', color: '#222222'
+    };
+    if (t.kind === 'text') Object.assign(b, { text: '', align: 'center', bold: false, italic: false, underline: false, hl: '', size: t.size });
+    if (t.kind === 'image') b.imgKey = null;
+    if (t.kind === 'timeline') Object.assign(b, { items: [{ d: '2000', t: '태어남' }, { d: '2015', t: '여행 시작' }, { d: '2024', t: '지금' }] });
+    if (t.kind === 'color') Object.assign(b, { imgKey: null, count: 5, colors: ['#e76f51', '#f4a261', '#e9c46a', '#2a9d8f', '#264653'] });
+    return b;
+  };
+
+  PM.demo = function () {
+    const n = (t, x, y, w, h, o) => Object.assign(PM.newBlock(t, x, y, w, h), o || {});
+    return {
+      cols: 8, rows: 10,
+      blocks: [
+        n('text_l', 0, 0, 8, 1, { text: '캐릭터 이름', fill: '#fff3e0', border: '#e8590c' }),
+        n('img_s', 0, 1, 4, 4, { fill: '#f1f3f5' }),
+        n('text_m', 4, 1, 4, 2, { text: '이름 · 나이\n직업', align: 'left' }),
+        n('text_s', 4, 3, 4, 2, { text: '한 줄 소개를 적어 주세요. 좋아하는 것, 싫어하는 것, 말버릇.', align: 'left', hl: '#ffec99' }),
+        n('color', 0, 5, 4, 2, {}),
+        n('text_s', 4, 5, 4, 2, { text: '성격\n조용하지만 고집이 세다.', align: 'left', bold: true }),
+        n('tl_h', 0, 7, 8, 3, {})
+      ]
+    };
+  };
+
+  PM.load = function (s) {
+    PM.state = JSON.parse(JSON.stringify(s));
+    PM.sel = null;
+  };
+
+  PM.save = function () {
+    try { localStorage.setItem(KEY, JSON.stringify({ state: PM.state, imgs: PM.imgs })); } catch (e) { /* 용량 초과 등은 무시 */ }
+  };
+
+  PM.restore = function () {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (!raw) return false;
+      const d = JSON.parse(raw);
+      if (!d.state || !Array.isArray(d.state.blocks)) return false;
+      PM.state = d.state; PM.imgs = d.imgs || {};
+      return true;
+    } catch (e) { return false; }
+  };
+
+  // 변경이 끝났을 때 호출: 스냅샷을 쌓고 저장
+  PM.commit = function () {
+    const s = JSON.stringify(PM.state);
+    if (s === PM.hist[PM.hi]) return;
+    PM.hist.length = PM.hi + 1;
+    PM.hist.push(s);
+    if (PM.hist.length > 80) PM.hist.shift();
+    PM.hi = PM.hist.length - 1;
+    PM.save();
+  };
+
+  let timer = null;
+  PM.commitSoon = function () { clearTimeout(timer); timer = setTimeout(PM.commit, 500); };
+
+  PM.undo = function () { PM.commit(); if (PM.hi > 0) { PM.hi--; step(); } };
+  PM.redo = function () { if (PM.hi < PM.hist.length - 1) { PM.hi++; step(); } };
+  function step() {
+    PM.state = JSON.parse(PM.hist[PM.hi]);
+    if (!PM.get(PM.sel)) PM.sel = null;
+    PM.save(); PM.renderAll();
+  }
+
+  PM.get = id => PM.state.blocks.find(b => b.id === id);
+
+  PM.toast = function (msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg; el.classList.add('on');
+    clearTimeout(PM._tt); PM._tt = setTimeout(() => el.classList.remove('on'), 2200);
+  };
+})(window.PM);

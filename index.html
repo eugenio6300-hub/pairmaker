@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>페어틀 메이커 프로토타입</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>페어틀 메이커</h1>
+  <div class="ctrl">
+    <label>가로 <input id="cols" type="number" min="1" max="20" value="8"></label>
+    <span class="x">×</span>
+    <label>세로 <input id="rows" type="number" min="1" max="20" value="10"></label>
+    <span class="hint">칸 (1~20)</span>
+  </div>
+  <div class="acts">
+    <button id="undo" type="button" class="btn ghost" title="실행 취소 (Ctrl+Z)">실행 취소</button>
+    <button id="redo" type="button" class="btn ghost" title="다시 실행">다시</button>
+    <button id="sample" type="button" class="btn ghost">예시 불러오기</button>
+    <button id="reset" type="button" class="btn ghost">비우기</button>
+    <button id="json" type="button" class="btn ghost">저장 / 불러오기</button>
+    <button id="png" type="button" class="btn">PNG로 저장</button>
+  </div>
+</header>
+<p class="steps"><b>1</b> 격자를 드래그해 칸 선택 <b>2</b> 블록 종류 고르기 <b>3</b> 오른쪽에서 꾸미기</p>
+<main>
+  <section id="stage"><div id="board"></div></section>
+  <aside id="panel">
+    <button id="sheetbtn" type="button">꾸미기 패널 접기 / 펴기</button>
+    <div id="inspector"></div>
+  </aside>
+</main>
+<div id="menu" hidden></div>
+<div id="modal" hidden></div>
+<div id="toast"></div>
+<input type="file" id="file" accept="image/*" hidden>
+
+<script src="state.js"></script>
+<script src="grid.js"></script>
+<script src="inspector.js"></script>
+<script src="export.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
