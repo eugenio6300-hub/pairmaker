@@ -38,14 +38,21 @@
 
 ## 글꼴 추가하기
 
-`fonts.js` 맨 위 `PM.FONTS` 배열에 한 줄을 더하면 글꼴 선택 목록에 나타납니다.
+`fonts.js`에 두 곳을 고칩니다. 눈누에서 복사한 `@font-face` 내용을 그대로 옮기면 됩니다.
+
+1. `PM.FACES`에 글꼴 파일 묶음을 추가합니다. (`font-family`, `font-weight`, `src url`을 옮겨 적기)
+2. `PM.FONTS`에 목록에 보일 항목을 추가합니다. `r`은 보통 글씨 굵기, `b`는 굵게(B)를 눌렀을 때 굵기입니다.
 
 ```js
-{ id: 'my-font', name: '내 글꼴', css: '"Gowun Batang",serif', google: 'Gowun+Batang:wght@400;700' },
+// FACES
+mine: { family: 'MyFont', faces: [{ w: 400, url: 'https://.../MyFont.woff2', fmt: 'woff2' }] },
+// FONTS
+{ id: 'my-font', name: '내 글꼴', css: '"MyFont",sans-serif', face: 'mine', r: 400, b: 700 },
 ```
 
-- `google` 값은 fonts.google.com에서 글꼴을 고르고 나오는 주소의 `family=` 뒤쪽입니다.
-- 직접 가진 글꼴 파일(.woff2)을 쓰려면 저장소에 `fonts` 폴더를 만들어 파일을 올리고, `google` 대신 `file: 'fonts/내글꼴.woff2'`라고 적습니다. 글꼴 파일은 사용 허가가 있는 것만 올려 주세요.
+- 굵기만 다른 항목(얇음/굵음)은 `face`를 같게 하고 `r`, `b`만 바꿔 여러 줄로 적습니다.
+- 구글 폰트는 `face` 대신 `google: 'Noto+Sans+KR:wght@400;700'`를 적습니다.
+- 눈누 글꼴은 각 글꼴의 사용 허가 범위를 확인한 것만 넣어 주세요.
 
 ## 모바일 조작
 

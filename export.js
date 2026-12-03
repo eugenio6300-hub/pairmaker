@@ -23,10 +23,10 @@ window.PM = window.PM || {};
     return lines;
   }
 
-  function drawText(g, b, x, y, w, h, FONT) {
+  function drawText(g, b, x, y, w, h, F) {
     if (!b.text) return;
     const k = CELL / 40, fs = b.size * k, pad = 0.2 * CELL, lh = fs * 1.35;
-    g.font = `${b.italic ? 'italic ' : ''}${b.bold ? 700 : 400} ${fs}px ${FONT}`;
+    g.font = `${b.italic ? 'italic ' : ''}${b.bold ? F.b : F.r} ${fs}px ${F.css}`;
     g.textBaseline = 'middle'; g.fillStyle = b.color;
     const lines = wrap(g, b.text, w - pad * 2);
     let ty = y + (h - lines.length * lh) / 2 + lh / 2;
@@ -45,7 +45,7 @@ window.PM = window.PM || {};
     g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2 * CELL / 40; g.strokeStyle = col; g.stroke(); g.fillStyle = col;
   }
 
-  function drawTimeline(g, b, x, y, w, h, FONT) {
+  function drawTimeline(g, b, x, y, w, h, F) {
     const k = CELL / 40, n = b.items.length;
     g.fillStyle = b.color; g.strokeStyle = b.color; g.textBaseline = 'middle'; g.textAlign = 'center';
     if (b.type === 'tl_h') {
@@ -53,8 +53,8 @@ window.PM = window.PM || {};
       b.items.forEach((it, i) => {
         const cx = x + (i + 0.5) / n * w, slot = w / n - 8 * k;
         dot(g, cx, y + h / 2, b.color);
-        g.font = `700 ${12 * k}px ${FONT}`; g.fillText(it.d, cx, y + h / 2 - 9 * k - 7.8 * k, slot);
-        g.font = `400 ${11 * k}px ${FONT}`;
+        g.font = `${F.b} ${12 * k}px ${F.css}`; g.fillText(it.d, cx, y + h / 2 - 9 * k - 7.8 * k, slot);
+        g.font = `${F.r} ${11 * k}px ${F.css}`;
         wrap(g, it.t, slot).forEach((ln, j) => g.fillText(ln, cx, y + h / 2 + 9 * k + (j + 0.5) * 11 * k * 1.3));
       });
     } else {
@@ -64,11 +64,11 @@ window.PM = window.PM || {};
       b.items.forEach((it, i) => {
         const cy = y + (i + 0.5) / n * h, tx = x + 0.9 * CELL, slot = w - 0.9 * CELL - 0.2 * CELL;
         dot(g, lx, cy, b.color);
-        g.font = `400 ${11 * k}px ${FONT}`;
+        g.font = `${F.r} ${11 * k}px ${F.css}`;
         const lines = wrap(g, it.t, slot), lh = 11 * k * 1.3, total = 12 * k * 1.3 + lines.length * lh;
         let ty = cy - total / 2 + 6 * k;
-        g.font = `700 ${12 * k}px ${FONT}`; g.fillText(it.d, tx, ty);
-        g.font = `400 ${11 * k}px ${FONT}`; ty += 12 * k * 1.3 / 2 + lh / 2;
+        g.font = `${F.b} ${12 * k}px ${F.css}`; g.fillText(it.d, tx, ty);
+        g.font = `${F.r} ${11 * k}px ${F.css}`; ty += 12 * k * 1.3 / 2 + lh / 2;
         lines.forEach(ln => { g.fillText(ln, tx, ty); ty += lh; });
       });
     }
@@ -96,7 +96,7 @@ window.PM = window.PM || {};
       g.save(); rr(g, x + bw, y + bw, w - 2 * bw, h - 2 * bw, rad - bw); g.clip();
       const ix = x + bw, iy = y + bw, iw = w - 2 * bw, ih = h - 2 * bw;
       g.textAlign = 'left';
-      const fam = PM.fontCss(b.font || s.font);
+      const fid = b.font || s.font, fam = { css: PM.fontCss(fid), r: PM.fontWeight(fid, false), b: PM.fontWeight(fid, true) };
       if (t.kind === 'text') drawText(g, b, ix, iy, iw, ih, fam);
       if (t.kind === 'timeline') drawTimeline(g, b, ix, iy, iw, ih, fam);
       if (t.kind === 'image' && b.imgKey) { const im = await loadImg(PM.imgs[b.imgKey]); if (im) cover(g, im, ix, iy, iw, ih); }

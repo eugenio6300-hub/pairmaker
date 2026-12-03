@@ -49,7 +49,10 @@ window.PM = window.PM || {};
       border: (b.bw ? Math.max(1, b.bw * c / 40) : 0) + 'px solid ' + b.border
     });
     e.dataset.id = b.id;
-    e.style.fontFamily = PM.fontCss(b.font || PM.state.font);
+    const fid = b.font || PM.state.font;
+    e.style.fontFamily = PM.fontCss(fid);
+    e.style.fontWeight = PM.fontWeight(fid, false);
+    e.style.setProperty('--wb', PM.fontWeight(fid, true));
     if (t.kind === 'text') e.appendChild(textInner(b));
     if (t.kind === 'image') e.appendChild(imgInner(b.imgKey, '100%'));
     if (t.kind === 'timeline') e.appendChild(b.type === 'tl_h' ? tlH(b) : tlV(b));
@@ -67,7 +70,7 @@ window.PM = window.PM || {};
     const wrap = el('div', 'txt', { padding: `${0.05 * cell}px ${0.2 * cell}px`, textAlign: b.align, justifyContent: 'center' });
     const sp = el('span', b.text ? '' : 'ph', {
       fontSize: PM.fs(b.size) + 'px',
-      fontWeight: b.bold ? 700 : 400, fontStyle: b.italic ? 'italic' : 'normal',
+      fontWeight: PM.fontWeight(b.font || PM.state.font, b.bold), fontStyle: b.italic ? 'italic' : 'normal',
       textDecoration: b.underline ? 'underline' : 'none',
       background: b.hl || 'transparent'
     }, b.text || '텍스트를 입력하세요');
