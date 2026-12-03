@@ -88,14 +88,28 @@ window.PM = window.PM || {};
   }
 
   function textInner(b) {
-    const wrap = el('div', 'txt', { padding: `${0.05 * cell}px ${0.2 * cell}px`, textAlign: b.align, justifyContent: { top: 'flex-start', bottom: 'flex-end' }[b.valign] || 'center' });
+    const k = cell / 40, fid = b.font || PM.state.font;
+    const wrap = el('div', 'txt', { padding: `${0.05 * cell}px ${0.2 * cell}px`, textAlign: b.align, lineHeight: (b.lh || 135) / 100, justifyContent: { top: 'flex-start', bottom: 'flex-end' }[b.valign] || 'center' });
+    const inner = el('div', 'txin');
     const sp = el('span', b.text ? '' : 'ph', {
-      fontSize: PM.fs(b.size) + 'px',
-      fontWeight: PM.fontWeight(b.font || PM.state.font, b.bold), fontStyle: b.italic ? 'italic' : 'normal',
+      fontSize: PM.fs(b.size) + 'px', letterSpacing: (b.ls || 0) * k + 'px',
+      fontWeight: PM.fontWeight(fid, b.bold), fontStyle: b.italic ? 'italic' : 'normal',
       textDecoration: b.underline ? 'underline' : 'none',
       background: b.hl || 'transparent'
-    }, b.text || '텍스트를 입력하세요');
-    wrap.appendChild(sp);
+    });
+    if (!b.text) sp.textContent = '텍스트를 입력하세요';
+    else if (!(b.runs && b.runs.length)) sp.textContent = b.text;
+    else {                                              // 일부 글자에만 굵게/형광펜
+      const arr = PM.styleArr(b), T = b.text; let i = 0;
+      while (i < T.length) {
+        const s = arr[i]; let j = i + 1;
+        while (j < T.length && ((arr[j] && arr[j].bold) || false) === ((s && s.bold) || false) && ((arr[j] && arr[j].hl) || '') === ((s && s.hl) || '')) j++;
+        if (s) sp.appendChild(el('span', null, { fontWeight: s.bold ? PM.fontWeight(fid, true) : '', background: s.hl || '' }, T.slice(i, j)));
+        else sp.appendChild(document.createTextNode(T.slice(i, j)));
+        i = j;
+      }
+    }
+    inner.appendChild(sp); wrap.appendChild(inner);
     return wrap;
   }
 
@@ -113,24 +127,24 @@ window.PM = window.PM || {};
   }
 
   function tlH(b) {
-    const w = el('div', 'tl'), n = b.items.length, k = cell / 40, ds = b.dsz || 12, ts = b.tsz || 11, tg = b.tgap == null ? 9 : b.tgap, lw = (b.lw || 2) * k, dw = (b.dw || 2) * k, dd = 10 * k + dw;
+    const w = el('div', 'tl'), n = b.items.length, k = cell / 40, ds = b.dsz || 12, ts = b.tsz || 11, tg = b.tgap == null ? 9 : b.tgap, ls = (b.ls || 0) * k, lh = (b.lh || 130) / 100, lw = (b.lw || 2) * k, dw = (b.dw || 2) * k, dd = 10 * k + dw;
     w.appendChild(el('div', 'line h', { height: lw + 'px' }));
     b.items.forEach((it, i) => {
       const x = PM.tlPos(b, i) + '%';
       const dt = el('div', 'dot', { left: x, top: '50%', width: dd + 'px', height: dd + 'px', borderWidth: dw + 'px' }); dt.dataset.i = i; w.appendChild(dt);
-      w.appendChild(el('div', 'lab d', { left: x, bottom: `calc(50% + ${tg * k}px)`, width: 100 / n + '%', fontSize: ds * k + 'px' }, it.d));
-      w.appendChild(el('div', 'lab', { left: x, top: `calc(50% + ${tg * k}px)`, width: 100 / n + '%', fontSize: ts * k + 'px' }, it.t));
+      w.appendChild(el('div', 'lab d', { left: x, bottom: `calc(50% + ${tg * k}px)`, width: 100 / n + '%', fontSize: ds * k + 'px', letterSpacing: ls + 'px', lineHeight: lh }, it.d));
+      w.appendChild(el('div', 'lab', { left: x, top: `calc(50% + ${tg * k}px)`, width: 100 / n + '%', fontSize: ts * k + 'px', letterSpacing: ls + 'px', lineHeight: lh }, it.t));
     });
     return w;
   }
 
   function tlV(b) {
-    const w = el('div', 'tl'), n = b.items.length, k = cell / 40, ds = b.dsz || 12, ts = b.tsz || 11, tg = b.tgap == null ? 9 : b.tgap, lw = (b.lw || 2) * k, dw = (b.dw || 2) * k, dd = 10 * k + dw;
+    const w = el('div', 'tl'), n = b.items.length, k = cell / 40, ds = b.dsz || 12, ts = b.tsz || 11, tg = b.tgap == null ? 9 : b.tgap, ls = (b.ls || 0) * k, lh = (b.lh || 130) / 100, lw = (b.lw || 2) * k, dw = (b.dw || 2) * k, dd = 10 * k + dw;
     w.appendChild(el('div', 'line v', { left: 0.5 * cell + 'px', width: lw + 'px' }));
     b.items.forEach((it, i) => {
       const y = PM.tlPos(b, i) + '%';
       const dt = el('div', 'dot', { left: 0.5 * cell + 'px', top: y, width: dd + 'px', height: dd + 'px', borderWidth: dw + 'px' }); dt.dataset.i = i; w.appendChild(dt);
-      const l = el('div', 'vlab', { top: y, left: (27 + tg) * k + 'px', right: 0.2 * cell + 'px' });
+      const l = el('div', 'vlab', { top: y, left: (27 + tg) * k + 'px', right: 0.2 * cell + 'px', letterSpacing: ls + 'px', lineHeight: lh });
       l.appendChild(el('b', null, { fontSize: ds * k + 'px' }, it.d));
       l.appendChild(el('span', null, { fontSize: ts * k + 'px' }, it.t));
       w.appendChild(l);

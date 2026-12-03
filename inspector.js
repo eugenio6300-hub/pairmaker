@@ -42,11 +42,17 @@ window.PM = window.PM || {};
     i.addEventListener('change', () => { PM.useColor(i.value); PM.commit(); });
     return h('div', null, [row(label, h('span', { class: 'rng' }, [tgl, i])), strip]);
   }
-  function rangeIn(obj, key, label, min, max) {
-    const i = h('input', { type: 'range', min, max, step: 1, value: obj[key] });
+  function rangeIn(obj, key, label, min, max, step) {
+    const i = h('input', { type: 'range', min, max, step: step || 1, value: obj[key] });
     const out = h('output', { text: obj[key] });
     i.addEventListener('input', () => { obj[key] = +i.value; out.textContent = i.value; live(); });
     return row(label, h('span', { class: 'rng' }, [i, out]));
+  }
+  // 자간·행간 (텍스트 블록과 타임라인 공통)
+  function spacingIn(box, b, defLh) {
+    if (b.ls == null) b.ls = 0; if (!b.lh) b.lh = defLh;
+    box.appendChild(rangeIn(b, 'ls', '자간', -3, 20, 0.5));
+    box.appendChild(rangeIn(b, 'lh', '행간 (%)', 80, 250, 5));
   }
   // 글꼴 고르기. inherit=true 이면 맨 위에 '전체 설정 따르기' 항목을 둠
   function fontIn(obj, key, label, inherit) {
@@ -72,8 +78,21 @@ window.PM = window.PM || {};
 
     if (t.kind === 'text') {
       const ta = h('textarea', { value: b.text, rows: 4, placeholder: '텍스트를 입력하세요' });
-      ta.addEventListener('input', () => { b.text = ta.value; live(); });
+      ta.addEventListener('input', () => { PM.adjustRuns(b, b.text, ta.value); b.text = ta.value; live(); });
       box.appendChild(ta);
+      // 선택한 글자만 굵게 / 형광펜
+      box.appendChild(h('div', { class: 'lbl', text: '선택한 글자만 꾸미기 (위 글상자에서 글자를 드래그해 고르세요)' }));
+      const hlc = h('input', { type: 'color', value: PM.hlColor || '#ffec99' });
+      hlc.addEventListener('input', () => { PM.hlColor = hlc.value; });
+      const sel = () => { const a = ta.selectionStart, e = ta.selectionEnd; if (a === e) { PM.toast('먼저 글상자에서 꾸밀 글자를 드래그해 선택하세요.'); return null; } return [a, e]; };
+      const keep = (fn) => () => { const r = sel(); if (!r) return; fn(r[0], r[1]); live(); PM.commit(); ta.setSelectionRange(r[0], r[1]); };
+      const nofocus = e => e.preventDefault();
+      box.appendChild(h('div', { class: 'tgs' }, [
+        h('button', { type: 'button', class: 'tg wide', text: '굵게', title: '선택한 글자만 굵게 (다시 누르면 해제)', onmousedown: nofocus, onclick: keep((a, e) => PM.toggleFmt(b, a, e, 'bold')) }),
+        h('button', { type: 'button', class: 'tg wide', text: '형광펜', title: '선택한 글자에만 형광펜 (다시 누르면 해제)', onmousedown: nofocus, onclick: keep((a, e) => PM.toggleFmt(b, a, e, 'hl', hlc.value)) }),
+        hlc,
+        h('button', { type: 'button', class: 'tg wide', text: '지우기', title: '선택한 글자의 굵게·형광펜 해제', onmousedown: nofocus, onclick: keep((a, e) => PM.clearFmt(b, a, e)) })
+      ]));
       const al = h('div', { class: 'seg' }, ['left', 'center', 'right'].map((a, i) => {
         const bt = h('button', { type: 'button', class: b.align === a ? 'on' : '', text: ['왼쪽', '가운데', '오른쪽'][i] });
         bt.addEventListener('click', () => { b.align = a; al.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === bt)); live(); });
@@ -91,12 +110,13 @@ window.PM = window.PM || {};
       box.appendChild(h('div', { class: 'tgs' }, [toggle(b, 'bold', 'B', 'b'), toggle(b, 'italic', 'I', 'i'), toggle(b, 'underline', 'U', 'u')]));
       box.appendChild(fontIn(b, 'font', '글꼴', true));
       box.appendChild(rangeIn(b, 'size', '글자 크기', 8, 72));
+      spacingIn(box, b, 135);
       box.appendChild(colorIn(b, 'color', '글자 색'));
-      const hl = h('input', { type: 'color', value: b.hl || '#ffec99' });
+      const hl = h('input', { type: 'color', value: b.hl || '#ffec99' });   // 블록 전체 형광펜
       const on = h('input', { type: 'checkbox', checked: !!b.hl });
       const upd = () => { b.hl = on.checked ? hl.value : ''; live(); };
       hl.addEventListener('input', upd); on.addEventListener('change', upd);
-      box.appendChild(row('형광펜', h('span', { class: 'rng' }, [on, hl])));
+      box.appendChild(row('전체 형광펜', h('span', { class: 'rng' }, [on, hl])));
     }
 
     if (t.kind === 'image' || t.kind === 'color') {
@@ -140,6 +160,7 @@ window.PM = window.PM || {};
       box.appendChild(rangeIn(b, 'tsz', '내용 글자 크기', 6, 40));
       if (b.tgap == null) b.tgap = 9;
       box.appendChild(rangeIn(b, 'tgap', '노드와 글자 간격', 0, 40));
+      spacingIn(box, b, 130);
       if (!b.lw) b.lw = 2; if (!b.dw) b.dw = 2;
       box.appendChild(rangeIn(b, 'lw', '선 굵기', 1, 12));
       box.appendChild(rangeIn(b, 'dw', '노드 테두리 굵기', 1, 8));

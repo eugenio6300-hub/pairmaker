@@ -11,35 +11,63 @@ window.PM = window.PM || {};
     g.drawImage(im, (im.width - sw) * c.x, (im.height - sh) * c.y, sw, sh, x, y, w, h);
   }
 
+  // 자간(ls)을 포함한 글자 폭
+  const mw = (g, s, ls) => g.measureText(s).width + ls * [...s].length;
+
   // 글자 단위로 줄바꿈 (화면의 word-break: break-all 과 같은 결과)
-  function wrap(g, text, maxW) {
+  function wrap(g, text, maxW, ls) {
+    ls = ls || 0;
     const lines = [];
     String(text).split('\n').forEach(p => {
       let cur = '';
       for (const ch of p) {
         if (ch === ' ') { cur += ch; continue; }       // 줄 끝 공백은 화면처럼 폭에 넣지 않음
-        if (cur && g.measureText(cur + ch).width > maxW) { lines.push(cur); cur = ch.trimStart(); } else cur += ch;
+        if (cur && mw(g, cur + ch, ls) > maxW) { lines.push(cur); cur = ch.trimStart(); } else cur += ch;
       }
       lines.push(cur);
     });
     return lines;
   }
 
+  // 자간을 넣어 한 줄 쓰기 (align: 'left' | 'center')
+  function put(g, s, x, y, ls, align, maxW) {
+    if (!ls) { if (maxW) g.fillText(s, x, y, maxW); else g.fillText(s, x, y); return; }
+    const tw = mw(g, s, ls), save = g.textAlign; g.textAlign = 'left';
+    let cx = align === 'center' ? x - tw / 2 : x;
+    for (const ch of s) { g.fillText(ch, cx, y); cx += g.measureText(ch).width + ls; }
+    g.textAlign = save;
+  }
+
+  // 텍스트 블록: 글자마다 굵기·형광펜이 다를 수 있어서 글자 단위로 배치
   function drawText(g, b, x, y, w, h, F) {
     if (!b.text) return;
-    const k = CELL / 40, fs = b.size * k, pad = 0.2 * CELL, lh = fs * 1.35;
-    g.font = `${b.italic ? 'italic ' : ''}${b.bold ? F.b : F.r} ${fs}px ${F.css}`;
-    g.textBaseline = 'middle'; g.fillStyle = b.color; const bo = 0;
-    const lines = wrap(g, b.text, w - pad * 2);
+    const k = CELL / 40, fs = b.size * k, pad = 0.2 * CELL, lh = fs * (b.lh || 135) / 100, ls = (b.ls || 0) * k, maxW = w - pad * 2;
+    const arr = PM.styleArr(b), T = b.text, it = b.italic ? 'italic ' : '';
+    const fontOf = bold => `${it}${bold ? F.b : F.r} ${fs}px ${F.css}`;
+    const lines = []; let cur = [];
+    const lineW = l => l.reduce((s, c) => s + c.w, 0);
+    for (let i = 0; i < T.length;) {
+      const ch = String.fromCodePoint(T.codePointAt(i)), st = arr[i] || {}, bold = b.bold || !!st.bold;
+      i += ch.length;
+      if (ch === '\n') { lines.push(cur); cur = []; continue; }
+      g.font = fontOf(bold);
+      const c = { ch, bold, hl: st.hl || b.hl || '', w: g.measureText(ch).width + ls };
+      if (ch !== ' ' && cur.length && lineW(cur) + c.w > maxW) { lines.push(cur); cur = []; }
+      cur.push(c);
+    }
+    lines.push(cur);
+    g.textBaseline = 'middle'; g.textAlign = 'left';
     const pv = 0.05 * CELL, tot = lines.length * lh;
     let ty = b.valign === 'top' ? y + pv + lh / 2 : b.valign === 'bottom' ? y + h - pv - tot + lh / 2 : y + (h - tot) / 2 + lh / 2;
     lines.forEach(line => {
-      line = line.replace(/ +$/, '');
-      const tw = g.measureText(line).width;
-      const tx = b.align === 'left' ? x + pad : b.align === 'right' ? x + w - pad - tw : x + (w - tw) / 2;
-      if (b.hl) { g.fillStyle = b.hl; g.fillRect(tx, ty - lh / 2, tw, lh); g.fillStyle = b.color; }
-      g.fillText(line, tx, ty + bo);
-      if (b.underline) g.fillRect(tx, ty + bo + fs * 0.12, tw, Math.max(1, fs / 14));
+      while (line.length && line[line.length - 1].ch === ' ') line = line.slice(0, -1);   // 줄 끝 공백은 폭에서 제외
+      const tw = lineW(line);
+      let cx = b.align === 'left' ? x + pad : b.align === 'right' ? x + w - pad - tw : x + (w - tw) / 2;
+      const x0 = cx;
+      line.forEach(c => { if (c.hl) { g.fillStyle = c.hl; g.fillRect(cx, ty - lh / 2, c.w + 0.5, lh); } cx += c.w; });
+      cx = x0;
+      line.forEach(c => { g.font = fontOf(c.bold); g.fillStyle = b.color; g.fillText(c.ch, cx, ty); cx += c.w; });
+      if (b.underline && tw) { g.fillStyle = b.color; g.fillRect(x0, ty + fs * 0.45, tw, Math.max(1, fs / 14)); }
       ty += lh;
     });
   }
@@ -50,16 +78,16 @@ window.PM = window.PM || {};
   }
 
   function drawTimeline(g, b, x, y, w, h, F) {
-    const k = CELL / 40, n = b.items.length, ds = b.dsz || 12, ts = b.tsz || 11, tg = b.tgap == null ? 9 : b.tgap, lw = b.lw || 2, dw = b.dw || 2;
+    const k = CELL / 40, n = b.items.length, ds = b.dsz || 12, ts = b.tsz || 11, tg = b.tgap == null ? 9 : b.tgap, lw = b.lw || 2, dw = b.dw || 2, ls = (b.ls || 0) * k, lhm = (b.lh || 130) / 100;
     g.fillStyle = b.color; g.strokeStyle = b.color; g.textBaseline = 'middle'; g.textAlign = 'center';
     if (b.type === 'tl_h') {
       g.lineWidth = lw * k; g.beginPath(); g.moveTo(x + 6 * k, y + h / 2); g.lineTo(x + w - 6 * k, y + h / 2); g.stroke();
       b.items.forEach((it, i) => {
         const cx = x + PM.tlPos(b, i) / 100 * w, slot = w / n - 8 * k;
         dot(g, cx, y + h / 2, b.color, dw);
-        g.font = `${F.b} ${ds * k}px ${F.css}`; g.fillText(it.d, cx, y + h / 2 - tg * k - ds * k * 0.65, slot);
+        g.font = `${F.b} ${ds * k}px ${F.css}`; put(g, it.d, cx, y + h / 2 - tg * k - ds * k * (lhm / 2), ls, 'center', slot);
         g.font = `${F.r} ${ts * k}px ${F.css}`;
-        wrap(g, it.t, slot).forEach((ln, j) => g.fillText(ln, cx, y + h / 2 + tg * k + (j + 0.5) * ts * k * 1.3));
+        wrap(g, it.t, slot, ls).forEach((ln, j) => put(g, ln, cx, y + h / 2 + tg * k + (j + 0.5) * ts * k * lhm, ls, 'center'));
       });
     } else {
       const lx = x + 0.5 * CELL;
@@ -69,11 +97,11 @@ window.PM = window.PM || {};
         const cy = y + PM.tlPos(b, i) / 100 * h, tx = x + (27 + tg) * k, slot = w - (27 + tg) * k - 0.2 * CELL;
         dot(g, lx, cy, b.color, dw);
         g.font = `${F.r} ${ts * k}px ${F.css}`;
-        const lines = wrap(g, it.t, slot), lh = ts * k * 1.3, total = ds * k * 1.3 + lines.length * lh;
-        let ty = cy - total / 2 + ds * k * 0.65;
-        g.font = `${F.b} ${ds * k}px ${F.css}`; g.fillText(it.d, tx, ty);
-        g.font = `${F.r} ${ts * k}px ${F.css}`; ty += ds * k * 1.3 / 2 + lh / 2;
-        lines.forEach(ln => { g.fillText(ln, tx, ty); ty += lh; });
+        const lines = wrap(g, it.t, slot, ls), lh = ts * k * lhm, total = ds * k * lhm + lines.length * lh;
+        let ty = cy - total / 2 + ds * k * lhm / 2;
+        g.font = `${F.b} ${ds * k}px ${F.css}`; put(g, it.d, tx, ty, ls, 'left');
+        g.font = `${F.r} ${ts * k}px ${F.css}`; ty += ds * k * lhm / 2 + lh / 2;
+        lines.forEach(ln => { put(g, ln, tx, ty, ls, 'left'); ty += lh; });
       });
     }
     g.textAlign = 'left';

@@ -43,11 +43,11 @@
 
   // 빠진 파일이 있으면 화면에 알려 줌 (GitHub에 일부 파일만 올렸을 때)
   function checkFiles() {
-    const need = { 'state.js': PM.TYPES, 'grid.js': PM.initGrid, 'templates.js': PM.STYLES, 'inspector.js': PM.renderInspector, 'export.js': PM.exportPNG, 'fonts.js': PM.FONTS, 'touch.js': PM.initTouch, 'crop.js': PM.cropModal };
+    const need = { 'state.js': PM.TYPES, 'grid.js': PM.initGrid, 'templates.js': PM.STYLES, 'inspector.js': PM.renderInspector, 'export.js': PM.exportPNG, 'fonts.js': PM.FONTS, 'touch.js': PM.initTouch, 'crop.js': PM.cropModal, 'rich.js': PM.toggleFmt };
     const miss = Object.keys(need).filter(k => !need[k]);
     if (!miss.length) return true;
     const d = document.createElement('div'); d.className = 'missing';
-    d.textContent = '파일이 빠졌거나 예전 버전입니다: ' + miss.join(', ') + ' — 저장소에 14개 파일(특히 index.html)을 모두 다시 올려 주세요.';
+    d.textContent = '파일이 빠졌거나 예전 버전입니다: ' + miss.join(', ') + ' — 저장소에 15개 파일(특히 index.html)을 모두 다시 올려 주세요.';
     document.body.prepend(d);
     return false;
   }
