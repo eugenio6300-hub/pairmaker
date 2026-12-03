@@ -17,7 +17,8 @@ window.PM = window.PM || {};
     String(text).split('\n').forEach(p => {
       let cur = '';
       for (const ch of p) {
-        if (cur && g.measureText(cur + ch).width > maxW) { lines.push(cur); cur = ch; } else cur += ch;
+        if (ch === ' ') { cur += ch; continue; }       // 줄 끝 공백은 화면처럼 폭에 넣지 않음
+        if (cur && g.measureText(cur + ch).width > maxW) { lines.push(cur); cur = ch.trimStart(); } else cur += ch;
       }
       lines.push(cur);
     });
@@ -28,44 +29,45 @@ window.PM = window.PM || {};
     if (!b.text) return;
     const k = CELL / 40, fs = b.size * k, pad = 0.2 * CELL, lh = fs * 1.35;
     g.font = `${b.italic ? 'italic ' : ''}${b.bold ? F.b : F.r} ${fs}px ${F.css}`;
-    g.textBaseline = 'middle'; g.fillStyle = b.color;
+    g.textBaseline = 'middle'; g.fillStyle = b.color; const bo = 0;
     const lines = wrap(g, b.text, w - pad * 2);
     const pv = 0.05 * CELL, tot = lines.length * lh;
     let ty = b.valign === 'top' ? y + pv + lh / 2 : b.valign === 'bottom' ? y + h - pv - tot + lh / 2 : y + (h - tot) / 2 + lh / 2;
     lines.forEach(line => {
+      line = line.replace(/ +$/, '');
       const tw = g.measureText(line).width;
       const tx = b.align === 'left' ? x + pad : b.align === 'right' ? x + w - pad - tw : x + (w - tw) / 2;
       if (b.hl) { g.fillStyle = b.hl; g.fillRect(tx, ty - lh / 2, tw, lh); g.fillStyle = b.color; }
-      g.fillText(line, tx, ty);
-      if (b.underline) g.fillRect(tx, ty + fs * 0.45, tw, Math.max(1, fs / 14));
+      g.fillText(line, tx, ty + bo);
+      if (b.underline) g.fillRect(tx, ty + bo + fs * 0.12, tw, Math.max(1, fs / 14));
       ty += lh;
     });
   }
 
-  function dot(g, x, y, col) {
+  function dot(g, x, y, col, dw) {
     g.beginPath(); g.arc(x, y, 5 * CELL / 40, 0, Math.PI * 2);
-    g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2 * CELL / 40; g.strokeStyle = col; g.stroke(); g.fillStyle = col;
+    g.fillStyle = '#fff'; g.fill(); g.lineWidth = dw * CELL / 40; g.strokeStyle = col; g.stroke(); g.fillStyle = col;
   }
 
   function drawTimeline(g, b, x, y, w, h, F) {
-    const k = CELL / 40, n = b.items.length, ds = b.dsz || 12, ts = b.tsz || 11;
+    const k = CELL / 40, n = b.items.length, ds = b.dsz || 12, ts = b.tsz || 11, tg = b.tgap == null ? 9 : b.tgap, lw = b.lw || 2, dw = b.dw || 2;
     g.fillStyle = b.color; g.strokeStyle = b.color; g.textBaseline = 'middle'; g.textAlign = 'center';
     if (b.type === 'tl_h') {
-      g.lineWidth = 2 * k; g.beginPath(); g.moveTo(x + 6 * k, y + h / 2); g.lineTo(x + w - 6 * k, y + h / 2); g.stroke();
+      g.lineWidth = lw * k; g.beginPath(); g.moveTo(x + 6 * k, y + h / 2); g.lineTo(x + w - 6 * k, y + h / 2); g.stroke();
       b.items.forEach((it, i) => {
         const cx = x + PM.tlPos(b, i) / 100 * w, slot = w / n - 8 * k;
-        dot(g, cx, y + h / 2, b.color);
-        g.font = `${F.b} ${ds * k}px ${F.css}`; g.fillText(it.d, cx, y + h / 2 - 9 * k - ds * k * 0.65, slot);
+        dot(g, cx, y + h / 2, b.color, dw);
+        g.font = `${F.b} ${ds * k}px ${F.css}`; g.fillText(it.d, cx, y + h / 2 - tg * k - ds * k * 0.65, slot);
         g.font = `${F.r} ${ts * k}px ${F.css}`;
-        wrap(g, it.t, slot).forEach((ln, j) => g.fillText(ln, cx, y + h / 2 + 9 * k + (j + 0.5) * ts * k * 1.3));
+        wrap(g, it.t, slot).forEach((ln, j) => g.fillText(ln, cx, y + h / 2 + tg * k + (j + 0.5) * ts * k * 1.3));
       });
     } else {
       const lx = x + 0.5 * CELL;
-      g.lineWidth = 2 * k; g.beginPath(); g.moveTo(lx, y + 6 * k); g.lineTo(lx, y + h - 6 * k); g.stroke();
+      g.lineWidth = lw * k; g.beginPath(); g.moveTo(lx, y + 6 * k); g.lineTo(lx, y + h - 6 * k); g.stroke();
       g.textAlign = 'left';
       b.items.forEach((it, i) => {
-        const cy = y + PM.tlPos(b, i) / 100 * h, tx = x + 0.9 * CELL, slot = w - 0.9 * CELL - 0.2 * CELL;
-        dot(g, lx, cy, b.color);
+        const cy = y + PM.tlPos(b, i) / 100 * h, tx = x + (27 + tg) * k, slot = w - (27 + tg) * k - 0.2 * CELL;
+        dot(g, lx, cy, b.color, dw);
         g.font = `${F.r} ${ts * k}px ${F.css}`;
         const lines = wrap(g, it.t, slot), lh = ts * k * 1.3, total = ds * k * 1.3 + lines.length * lh;
         let ty = cy - total / 2 + ds * k * 0.65;

@@ -113,24 +113,24 @@ window.PM = window.PM || {};
   }
 
   function tlH(b) {
-    const w = el('div', 'tl'), n = b.items.length, k = cell / 40, ds = b.dsz || 12, ts = b.tsz || 11;
-    w.appendChild(el('div', 'line h'));
+    const w = el('div', 'tl'), n = b.items.length, k = cell / 40, ds = b.dsz || 12, ts = b.tsz || 11, tg = b.tgap == null ? 9 : b.tgap, lw = (b.lw || 2) * k, dw = (b.dw || 2) * k, dd = 10 * k + dw;
+    w.appendChild(el('div', 'line h', { height: lw + 'px' }));
     b.items.forEach((it, i) => {
       const x = PM.tlPos(b, i) + '%';
-      const dt = el('div', 'dot', { left: x, top: '50%' }); dt.dataset.i = i; w.appendChild(dt);
-      w.appendChild(el('div', 'lab d', { left: x, bottom: `calc(50% + ${9 * k}px)`, width: 100 / n + '%', fontSize: ds * k + 'px' }, it.d));
-      w.appendChild(el('div', 'lab', { left: x, top: `calc(50% + ${9 * k}px)`, width: 100 / n + '%', fontSize: ts * k + 'px' }, it.t));
+      const dt = el('div', 'dot', { left: x, top: '50%', width: dd + 'px', height: dd + 'px', borderWidth: dw + 'px' }); dt.dataset.i = i; w.appendChild(dt);
+      w.appendChild(el('div', 'lab d', { left: x, bottom: `calc(50% + ${tg * k}px)`, width: 100 / n + '%', fontSize: ds * k + 'px' }, it.d));
+      w.appendChild(el('div', 'lab', { left: x, top: `calc(50% + ${tg * k}px)`, width: 100 / n + '%', fontSize: ts * k + 'px' }, it.t));
     });
     return w;
   }
 
   function tlV(b) {
-    const w = el('div', 'tl'), n = b.items.length, k = cell / 40, ds = b.dsz || 12, ts = b.tsz || 11;
-    w.appendChild(el('div', 'line v', { left: 0.5 * cell + 'px' }));
+    const w = el('div', 'tl'), n = b.items.length, k = cell / 40, ds = b.dsz || 12, ts = b.tsz || 11, tg = b.tgap == null ? 9 : b.tgap, lw = (b.lw || 2) * k, dw = (b.dw || 2) * k, dd = 10 * k + dw;
+    w.appendChild(el('div', 'line v', { left: 0.5 * cell + 'px', width: lw + 'px' }));
     b.items.forEach((it, i) => {
       const y = PM.tlPos(b, i) + '%';
-      const dt = el('div', 'dot', { left: 0.5 * cell + 'px', top: y }); dt.dataset.i = i; w.appendChild(dt);
-      const l = el('div', 'vlab', { top: y, left: 0.9 * cell + 'px', right: 0.2 * cell + 'px' });
+      const dt = el('div', 'dot', { left: 0.5 * cell + 'px', top: y, width: dd + 'px', height: dd + 'px', borderWidth: dw + 'px' }); dt.dataset.i = i; w.appendChild(dt);
+      const l = el('div', 'vlab', { top: y, left: (27 + tg) * k + 'px', right: 0.2 * cell + 'px' });
       l.appendChild(el('b', null, { fontSize: ds * k + 'px' }, it.d));
       l.appendChild(el('span', null, { fontSize: ts * k + 'px' }, it.t));
       w.appendChild(l);

@@ -47,7 +47,7 @@
     const miss = Object.keys(need).filter(k => !need[k]);
     if (!miss.length) return true;
     const d = document.createElement('div'); d.className = 'missing';
-    d.textContent = '파일이 빠졌거나 예전 버전입니다: ' + miss.join(', ') + ' — 저장소에 12개 파일(특히 index.html)을 모두 다시 올려 주세요.';
+    d.textContent = '파일이 빠졌거나 예전 버전입니다: ' + miss.join(', ') + ' — 저장소에 14개 파일(특히 index.html)을 모두 다시 올려 주세요.';
     document.body.prepend(d);
     return false;
   }

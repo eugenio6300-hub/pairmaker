@@ -79,9 +79,11 @@ window.PM = window.PM || {};
         bt.addEventListener('click', () => { b.align = a; al.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === bt)); live(); });
         return bt;
       }));
+      box.appendChild(h('div', { class: 'lbl', text: '가로 정렬' }));
       box.appendChild(al);
+      box.appendChild(h('div', { class: 'lbl', text: '세로 정렬' }));
       const va = h('div', { class: 'seg' }, ['top', 'middle', 'bottom'].map((a, i) => {
-        const bt = h('button', { type: 'button', class: (b.valign || 'middle') === a ? 'on' : '', text: ['위', '세로 가운데', '아래'][i] });
+        const bt = h('button', { type: 'button', class: (b.valign || 'middle') === a ? 'on' : '', text: ['위', '가운데', '아래'][i] });
         bt.addEventListener('click', () => { b.valign = a; va.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === bt)); live(); });
         return bt;
       }));
@@ -136,6 +138,11 @@ window.PM = window.PM || {};
       if (!b.dsz) b.dsz = 12; if (!b.tsz) b.tsz = 11;
       box.appendChild(rangeIn(b, 'dsz', '날짜 글자 크기', 6, 40));
       box.appendChild(rangeIn(b, 'tsz', '내용 글자 크기', 6, 40));
+      if (b.tgap == null) b.tgap = 9;
+      box.appendChild(rangeIn(b, 'tgap', '노드와 글자 간격', 0, 40));
+      if (!b.lw) b.lw = 2; if (!b.dw) b.dw = 2;
+      box.appendChild(rangeIn(b, 'lw', '선 굵기', 1, 12));
+      box.appendChild(rangeIn(b, 'dw', '노드 테두리 굵기', 1, 8));
       box.appendChild(colorIn(b, 'color', '글자 색'));
       const list = h('div', { class: 'tlist' });
       const draw = () => {
@@ -152,10 +159,12 @@ window.PM = window.PM || {};
           list.appendChild(h('div', { class: 'tl-row' }, [d, x, del, pos]));
         });
       };
+      const addNode = () => { if (b.items.length >= 16) { PM.toast('노드는 최대 16개까지 추가할 수 있습니다.'); return; } const ps = b.items.filter(it => it.p != null).map(it => it.p); b.items.push(ps.length ? { d: '', t: '', p: Math.min(96, (Math.max(...ps) + 100) / 2) } : { d: '', t: '' }); draw(); live(); PM.commit(); };
+      box.appendChild(h('button', { type: 'button', class: 'btn', text: '＋ 노드 추가', onclick: addNode }));
       draw(); box.appendChild(list);
       box.appendChild(h('p', { class: 'note', text: '블록을 선택한 상태에서 점을 끌어 위치를 옮길 수도 있습니다.' }));
       box.appendChild(h('button', { type: 'button', class: 'btn ghost', text: '점 간격 균등하게', onclick: () => { b.items.forEach(it => delete it.p); draw(); live(); PM.commit(); } }));
-      box.appendChild(h('button', { type: 'button', class: 'btn ghost', text: '항목 추가', onclick: () => { if (b.items.length < 8) { const ps = b.items.filter(it => it.p != null).map(it => it.p); b.items.push(ps.length ? { d: '', t: '', p: Math.min(96, (Math.max(...ps) + 100) / 2) } : { d: '', t: '' }); draw(); live(); PM.commit(); } } }));
+      box.appendChild(h('button', { type: 'button', class: 'btn ghost', text: '노드 추가 (최대 16개)', onclick: addNode }));
     }
 
     box.appendChild(h('hr'));
