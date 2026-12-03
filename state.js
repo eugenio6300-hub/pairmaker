@@ -42,6 +42,7 @@ window.PM = window.PM || {};
     (s.blocks || []).forEach(b => { if (/^img_[hvs]$/.test(b.type)) b.type = 'img'; });   // 예전 저장본: 가로/세로/정사각 이미지 → 이미지
     if (!s.bg) s.bg = '#ffffff';
     s.gap = s.gap || 0; s.radius = s.radius || 0; s.theme = s.theme || 'mono'; s.style = s.style || 'modern'; s.shadow = s.shadow || 0; s.font = s.font || 'sys';
+    s.userThemes = s.userThemes || [];
     s.bgType = s.bgType || 'color'; s.bg2 = s.bg2 || '#cfd8ff'; if (s.bgAngle == null) s.bgAngle = 160;
     return s;
   };
@@ -57,7 +58,10 @@ window.PM = window.PM || {};
   };
 
   PM.load = function (s) {
-    PM.state = PM.fix(JSON.parse(JSON.stringify(s)));
+    const keep = PM.state && PM.state.userThemes;
+    s = JSON.parse(JSON.stringify(s));
+    if ((!s.userThemes || !s.userThemes.length) && keep) s.userThemes = keep;     // 템플릿·예시를 불러와도 내 테마는 남김
+    PM.state = PM.fix(s);
     PM.sel = null;
   };
 

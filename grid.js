@@ -21,14 +21,21 @@ window.PM = window.PM || {};
   PM.paintBg = function () {
     const s = PM.state, b = $('board'), c = cell + 'px ' + cell + 'px';
     const lines = 'linear-gradient(to right, #e3e6e9 1px, transparent 1px), linear-gradient(to bottom, #e3e6e9 1px, transparent 1px)';
+    const on = PM.showGrid !== false;
     let layer = '', size = '';
     if (s.bgType === 'grad') { layer = `, linear-gradient(${s.bgAngle}deg, ${s.bg}, ${s.bg2})`; size = ', 100% 100%'; }
     else if (s.bgType === 'image' && s.bgImg && PM.imgs[s.bgImg]) { layer = `, url("${PM.imgs[s.bgImg]}")`; size = ', cover'; }
     b.style.backgroundColor = s.bg;
-    b.style.backgroundImage = lines + layer;
-    b.style.backgroundSize = c + ', ' + c + size;
-    b.style.backgroundRepeat = 'repeat, repeat' + (layer ? ', no-repeat' : '');
-    b.style.backgroundPosition = '0 0, 0 0' + (layer ? ', center' : '');
+    if (on) {
+      b.style.backgroundImage = lines + layer;
+      b.style.backgroundSize = c + ', ' + c + size;
+      b.style.backgroundRepeat = 'repeat, repeat' + (layer ? ', no-repeat' : '');
+      b.style.backgroundPosition = '0 0, 0 0' + (layer ? ', center' : '');
+    } else {
+      b.style.backgroundImage = layer ? layer.slice(2) : 'none';
+      b.style.backgroundSize = layer ? size.slice(2) : 'auto';
+      b.style.backgroundRepeat = 'no-repeat'; b.style.backgroundPosition = 'center';
+    }
   };
 
   PM.renderBlocks = function () {

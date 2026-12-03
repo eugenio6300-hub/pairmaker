@@ -64,6 +64,10 @@
     $('undo').onclick = PM.undo; $('redo').onclick = PM.redo;
     $('png').onclick = PM.exportPNG; $('json').onclick = jsonModal;
     $('reset').onclick = resetModal;
+    try { PM.showGrid = localStorage.getItem('pairtle-grid') !== 'off'; } catch (e) { PM.showGrid = true; }
+    const gt = () => { $('gridtgl').textContent = PM.showGrid ? '격자선 끄기' : '격자선 켜기'; };
+    $('gridtgl').onclick = () => { PM.showGrid = !PM.showGrid; try { localStorage.setItem('pairtle-grid', PM.showGrid ? 'on' : 'off'); } catch (e) { } gt(); PM.paintBg(); };
+    gt(); PM.paintBg();
     document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => PM.delLine(b.dataset.del));
     document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => PM.addLine(b.dataset.add));
     $('sample').onclick = () => { PM.load(PM.demo()); PM.renderAll(); PM.commit(); };

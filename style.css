@@ -233,3 +233,8 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0 6px; }
 .cthm { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margin: 8px 0; }
 .cthm label { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; }
 .addbar .sp { width: 1px; height: 18px; background: var(--line); margin: 0 4px; flex: none; }
+
+.twrap { position: relative; display: flex; }
+.twrap > .theme { width: 100%; }
+.tdel { position: absolute; top: 2px; right: 4px; z-index: 2; width: 18px; height: 18px; line-height: 17px; text-align: center; border-radius: 50%; background: rgba(0,0,0,.55); color: #fff; font-size: 13px; cursor: pointer; }
+.tname { flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }

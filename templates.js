@@ -23,7 +23,7 @@ window.PM = window.PM || {};
     { id: 'sand',   name: '샌드',     bg: '#f6efe4', fill: '#fffaf3', fill2: '#ecdcc4', text: '#2e2520', accent: '#d9693f', on: '#ffffff', border: '#2e2520', line: '#e8dccb' }
   ];
   // 'custom' 은 포인트 컬러로 만든 테마 (state.custom 에 저장)
-  PM.theme = id => (id === 'custom' && PM.state.custom) || PM.THEMES.find(t => t.id === id);
+  PM.theme = id => (id === 'custom' && PM.state.custom) || PM.THEMES.find(t => t.id === id) || (PM.state.userThemes || []).find(t => t.id === id);
 
   // 현재 테마 + 스타일을 모든 블록에 적용
   PM.applyLook = function () {

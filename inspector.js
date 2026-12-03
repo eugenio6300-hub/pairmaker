@@ -188,11 +188,15 @@ window.PM = window.PM || {};
 
     box.appendChild(h('h3', { text: '테마 색' }));
     const tg = h('div', { class: 'themes' });
-    const list = PM.THEMES.concat(S.custom ? [S.custom] : []);
+    const list = PM.THEMES.concat(S.custom ? [S.custom] : [], S.userThemes || []);
     list.forEach(t => {
       const b = h('button', { type: 'button', class: 'theme' + (S.theme === t.id ? ' on' : ''), title: t.name, onclick: () => { PM.applyTheme(t); redraw(); } },
         [h('span', { class: 'tp', style: `background:${t.bg};border-color:${t.line}` }, [h('i', { style: 'background:' + t.accent }), h('i', { style: 'background:' + t.fill2 }), h('i', { style: 'background:' + t.text })]), h('em', { text: t.name })]);
-      tg.appendChild(b);
+      if ((S.userThemes || []).includes(t)) {
+        const x = h('span', { class: 'tdel', text: '×', title: '이 테마 삭제' });
+        x.addEventListener('click', e => { e.stopPropagation(); S.userThemes = S.userThemes.filter(u => u.id !== t.id); PM.renderAll(); PM.commit(); });
+        const w = h('div', { class: 'twrap' }, [b, x]); tg.appendChild(w);
+      } else tg.appendChild(b);
     });
     box.appendChild(tg);
     box.appendChild(h('p', { class: 'note', text: '스타일과 테마를 누르면 모든 블록에 한 번에 적용됩니다.' }));
@@ -267,13 +271,22 @@ window.PM = window.PM || {};
       i.addEventListener('input', () => { d[k] = i.value; });
       return h('label', null, [h('span', { text: label }), i]);
     }));
+    const nm = h('input', { type: 'text', placeholder: '내 테마 이름', maxLength: 12, class: 'tname' });
+    const mk = () => Object.assign({}, d, { line: PM.mix(d.border, d.bg, 0.84) });
     return h('div', { class: 'pcbox' }, [
-      h('strong', { text: '테마 색 직접 지정' }), grid,
-      h('button', { type: 'button', class: 'btn', text: '이 색으로 전체 적용', onclick: () => {
-        const t = Object.assign({}, d, { id: 'custom', name: '직접 지정', line: PM.mix(d.border, d.bg, 0.84) });
+      h('strong', { text: '내 테마 만들기' }), grid,
+      h('div', { class: 'bar' }, [nm, h('button', { type: 'button', class: 'btn', text: '내 테마로 저장', onclick: () => {
+        const name = nm.value.trim() || '내 테마 ' + ((S.userThemes || []).length + 1);
+        const old = (S.userThemes || []).find(u => u.name === name);
+        const t = Object.assign(mk(), { id: old ? old.id : 'u' + PM.uid(), name });
+        S.userThemes = (S.userThemes || []).filter(u => u !== old).concat([t]);
+        PM.applyTheme(t); PM.renderAll(); PM.commit(); PM.toast('"' + name + '" 테마를 저장하고 적용했습니다.');
+      } })]),
+      h('button', { type: 'button', class: 'btn ghost', text: '저장 없이 전체 적용', onclick: () => {
+        const t = Object.assign(mk(), { id: 'custom', name: '직접 지정' });
         S.custom = t; PM.applyTheme(t); PM.renderAll(); PM.commit(); PM.toast('직접 고른 색을 전체에 적용했습니다.');
       } }),
-      h('p', { class: 'note', text: '지금 테마의 색에서 시작합니다. 적용하면 모든 블록 색이 바뀌고, 위 목록에 "직접 지정"으로 남습니다.' })
+      h('p', { class: 'note', text: '지금 테마의 색에서 시작합니다. 이름을 붙여 저장하면 위 "테마 색" 목록에 남고, × 로 지울 수 있습니다. 적용하면 모든 블록 색이 바뀝니다.' })
     ]);
   }
 
