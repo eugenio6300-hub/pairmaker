@@ -9,6 +9,7 @@ window.PM = window.PM || {};
     text_l: { label: '큰 텍스트', group: '텍스트', size: 28, kind: 'text' },
     text_m: { label: '중간 텍스트', group: '텍스트', size: 18, kind: 'text' },
     text_s: { label: '작은 텍스트', group: '텍스트', size: 12, kind: 'text' },
+    text_bubble: { label: '말풍선', group: '텍스트', size: 16, kind: 'text', bubble: true },
     tl_h:   { label: '타임라인 가로', group: '연표', kind: 'timeline' },
     tl_v:   { label: '타임라인 세로', group: '연표', kind: 'timeline' },
     color:  { label: '이미지 + 포인트 컬러', group: '컬러', kind: 'color' }
@@ -28,12 +29,13 @@ window.PM = window.PM || {};
     const t = PM.TYPES[type];
     const b = {
       id: PM.uid(), type, x, y, w, h,
-      border: '#2b2b2b', bw: 2, fill: '#ffffff', color: '#222222', font: ''
+      border: '#2b2b2b', bw: 2, fill: '#ffffff', color: '#222222', font: '', bs: PM.state.bs || 'solid'
     };
     if (t.kind === 'text') Object.assign(b, { text: '', align: 'center', valign: 'middle', bold: false, italic: false, underline: false, hl: '', size: t.size });
-    if (t.kind === 'image') b.imgKey = null;
+    if (t.bubble) b.tail = 'bl';
+    if (t.kind === 'image') Object.assign(b, { imgKey: null, cap: '', capPos: 'br', capSize: 9, capColor: '#ffffff', capBg: true });
     if (t.kind === 'timeline') Object.assign(b, { items: [{ d: '2000', t: '태어남' }, { d: '2015', t: '여행 시작' }, { d: '2024', t: '지금' }] });
-    if (t.kind === 'color') Object.assign(b, { imgKey: null, split: 75, count: 5, colors: ['#e76f51', '#f4a261', '#e9c46a', '#2a9d8f', '#264653'] });
+    if (t.kind === 'color') Object.assign(b, { cap: '', capPos: 'br', capSize: 9, capColor: '#ffffff', capBg: true, imgKey: null, split: 75, count: 5, colors: ['#e76f51', '#f4a261', '#e9c46a', '#2a9d8f', '#264653'] });
     return b;
   };
 

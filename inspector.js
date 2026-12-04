@@ -69,6 +69,31 @@ window.PM = window.PM || {};
     return t;
   }
 
+
+  // 테두리 디자인 미리보기 칸
+  function bsThumb(id) {
+    const w = 52, hh = 32, T = h('span', { class: 'bsthumb' });
+    const it = id === 'none' ? [] : id === 'soft' ? [] : PM.decoItems(id === 'solid' ? 'dashed' : id, w, hh, 5, 1.5, '#222', 40);
+    const NS = 'http://www.w3.org/2000/svg', sv = document.createElementNS(NS, 'svg');
+    sv.setAttribute('width', w); sv.setAttribute('height', hh); sv.setAttribute('viewBox', `0 0 ${w} ${hh}`);
+    if (id === 'solid') { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', PM.rrd(1, 1, w - 2, hh - 2, 5)); p.setAttribute('fill', 'none'); p.setAttribute('stroke', '#222'); p.setAttribute('stroke-width', 1.5); sv.appendChild(p); }
+    else it.forEach((o, i) => {
+      const p = document.createElementNS(NS, 'path'); p.setAttribute('d', o.d);
+      if (o.fill) p.setAttribute('fill', o.fill); else { p.setAttribute('fill', 'none'); p.setAttribute('stroke', o.stroke); p.setAttribute('stroke-width', o.sw); if (o.dash) p.setAttribute('stroke-dasharray', o.dash.join(' ')); }
+      if (o.alpha !== 1) p.setAttribute('opacity', o.alpha);
+      if (o.clip) { const cp = document.createElementNS(NS, 'clipPath'), q = document.createElementNS(NS, 'path'); cp.id = 'th' + id + i; q.setAttribute('d', o.clip); cp.appendChild(q); sv.appendChild(cp); p.setAttribute('clip-path', `url(#th${id}${i})`); }
+      sv.appendChild(p);
+    });
+    if (id === 'soft') T.style.boxShadow = '0 3px 8px rgba(0,0,0,.2)';
+    T.appendChild(sv); return T;
+  }
+  // 테두리 디자인 고르기. onPick(id) 로 적용
+  function borderPicker(cur, onPick) {
+    const g = h('div', { class: 'bsgrid' });
+    PM.BORDERS.forEach(o => g.appendChild(h('button', { type: 'button', class: cur === o.id ? 'on' : '', onclick: () => onPick(o.id) }, [bsThumb(o.id), h('span', { text: o.name })])));
+    return g;
+  }
+
   PM.renderInspector = function () {
     const box = $('inspector'); box.innerHTML = '';
     const b = PM.get(PM.sel);
@@ -80,6 +105,10 @@ window.PM = window.PM || {};
       const ta = h('textarea', { value: b.text, rows: 4, placeholder: '텍스트를 입력하세요' });
       ta.addEventListener('input', () => { PM.adjustRuns(b, b.text, ta.value); b.text = ta.value; live(); });
       box.appendChild(ta);
+      if (t.bubble) {
+        box.appendChild(h('div', { class: 'lbl', text: '말풍선 꼬리 위치' }));
+        box.appendChild(h('div', { class: 'tails' }, PM.TAILS.map(([id, nm]) => h('button', { type: 'button', class: (b.tail || 'bl') === id ? 'on' : '', text: nm, onclick: () => { b.tail = id; PM.renderBlocks(); PM.renderInspector(); PM.commit(); } }))));
+      }
       // 선택한 글자만 굵게 / 형광펜
       box.appendChild(h('div', { class: 'lbl', text: '선택한 글자만 꾸미기 (위 글상자에서 글자를 드래그해 고르세요)' }));
       const hlc = h('input', { type: 'color', value: PM.hlColor || '#ffec99' });
@@ -123,6 +152,23 @@ window.PM = window.PM || {};
       box.appendChild(h('button', { type: 'button', class: 'btn', text: b.imgKey ? '이미지 바꾸기' : '이미지 올리기', onclick: () => PM.pickImage(b.id) }));
       if (b.imgKey) box.appendChild(h('button', { type: 'button', class: 'btn ghost', text: '이미지 자르기 · 위치 조정', onclick: () => PM.cropModal(b) }));
       if (b.imgKey) box.appendChild(h('button', { type: 'button', class: 'btn ghost', text: '이미지 지우기', onclick: () => { b.imgKey = null; PM.renderBlocks(); PM.renderInspector(); PM.commit(); } }));
+    }
+
+    if (t.kind === 'image' || t.kind === 'color') {
+      box.appendChild(h('div', { class: 'lbl', text: '구석 글자 (커미션 출처 등)' }));
+      const ci = h('input', { type: 'text', value: b.cap || '', placeholder: '예: commission by @name' });
+      ci.addEventListener('input', () => { b.cap = ci.value; live(); });
+      ci.addEventListener('change', () => PM.commit());
+      box.appendChild(ci);
+      if (b.cap) {
+        const pos = [['tl', '↖'], ['tr', '↗'], ['bl', '↙'], ['br', '↘']];
+        box.appendChild(row('위치', h('span', { class: 'tgs' }, pos.map(([id, ic]) => h('button', { type: 'button', class: 'tg' + ((b.capPos || 'br') === id ? ' on' : ''), text: ic, onclick: () => { b.capPos = id; PM.renderBlocks(); PM.renderInspector(); PM.commit(); } })))));
+        box.appendChild(rangeIn(b, 'capSize', '글자 크기', 6, 20));
+        box.appendChild(colorIn(b, 'capColor', '글자 색'));
+        const bgc = h('input', { type: 'checkbox', checked: b.capBg !== false });
+        bgc.addEventListener('change', () => { b.capBg = bgc.checked; live(); PM.commit(); });
+        box.appendChild(row('반투명 배경', bgc));
+      }
     }
 
     if (t.kind === 'color') {
@@ -189,6 +235,10 @@ window.PM = window.PM || {};
     }
 
     box.appendChild(h('hr'));
+    if (!t.bubble) {
+      box.appendChild(h('div', { class: 'lbl', text: '테두리 디자인' }));
+      box.appendChild(borderPicker(b.bs || 'solid', id => { b.bs = id; PM.state.bs = id; PM.renderBlocks(); PM.renderInspector(); PM.commit(); }));
+    }
     box.appendChild(colorIn(b, 'border', '테두리 색'));
     box.appendChild(rangeIn(b, 'bw', '테두리 두께', 0, 8));
     box.appendChild(colorIn(b, 'fill', '칸 색'));
@@ -261,6 +311,9 @@ window.PM = window.PM || {};
       if (S.bgImg) box.appendChild(h('button', { type: 'button', class: 'btn ghost', text: '배경 이미지 지우기', onclick: () => { S.bgImg = null; PM.renderAll(); PM.commit(); } }));
       box.appendChild(h('p', { class: 'note', text: '이미지는 페어틀 크기에 맞춰 가득 채워지고, 넘치는 부분은 잘립니다. 화면의 격자 선은 저장한 PNG에는 나오지 않습니다.' }));
     } else box.appendChild(colorIn(S, 'bg', '배경 색'));
+    box.appendChild(h('h3', { text: '블록 테두리 디자인' }));
+    box.appendChild(h('p', { class: 'note', text: '누르면 지금 있는 모든 블록과 앞으로 만들 블록에 적용돼요. 블록마다 따로 고르려면 블록을 선택하세요.' }));
+    box.appendChild(borderPicker(S.bs || 'solid', id => { S.bs = id; S.blocks.forEach(x => { if (!PM.TYPES[x.type].bubble) x.bs = id; }); PM.renderAll(); PM.renderInspector(); PM.commit(); }));
     box.appendChild(rangeIn(S, 'gap', '블록 사이 여백', 0, 20));
     box.appendChild(rangeIn(S, 'shadow', '그림자', 0, 10));
     const sc = h('input', { type: 'color', value: S.shadowColor || '#141414' });

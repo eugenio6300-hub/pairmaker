@@ -39,12 +39,21 @@ window.PM = window.PM || {};
     chosun: { family: 'ChosunIlboMyungjo', faces: [
       { w: 400, url: NN + 'projectnoonnu/noonfonts_one@1.0/Chosunilbo_myungjo.woff', fmt: 'woff' }] },
     stella: { family: 'Stella', stretch: '75%', faces: [
-      { w: 400, url: NN + 'Project-Noonnu/2608201622@stellar-serif/stellar-serif/Stellar_Serif_Bold_Condensed.woff2', fmt: 'woff2' }] }
+      { w: 400, url: NN + 'Project-Noonnu/2608201622@stellar-serif/stellar-serif/Stellar_Serif_Bold_Condensed.woff2', fmt: 'woff2' }] },
+    pretendard: { family: 'PretendardNN', faces: [
+      { w: 300, url: NN + 'projectnoonnu/pretendard@1.0/Pretendard-Light.woff2', fmt: 'woff2' },
+      { w: 400, url: NN + 'projectnoonnu/pretendard@1.0/Pretendard-Regular.woff2', fmt: 'woff2' },
+      { w: 500, url: NN + 'projectnoonnu/pretendard@1.0/Pretendard-Medium.woff2', fmt: 'woff2' },
+      { w: 700, url: NN + 'projectnoonnu/pretendard@1.0/Pretendard-Bold.woff2', fmt: 'woff2' },
+      { w: 800, url: NN + 'projectnoonnu/pretendard@1.0/Pretendard-ExtraBold.woff2', fmt: 'woff2' }] }
   };
 
   const SANS = ',sans-serif', SERIF = ',serif';
   PM.FONTS = [
     { id: 'sys', name: '기본', css: '"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif' },
+    { id: 'pretendard-l', name: '프리텐다드 (얇음)', css: '"PretendardNN"' + SANS, face: 'pretendard', r: 300, b: 500 },
+    { id: 'pretendard-m', name: '프리텐다드 (보통)', css: '"PretendardNN"' + SANS, face: 'pretendard', r: 400, b: 700 },
+    { id: 'pretendard-b', name: '프리텐다드 (굵음)', css: '"PretendardNN"' + SANS, face: 'pretendard', r: 700, b: 800 },
     { id: 'noto-sans', name: '노토 산스', css: '"Noto Sans KR"' + SANS, google: 'Noto+Sans+KR:wght@300;400;500;700', r: 400, b: 700 },
     { id: 'sweet-l', name: '스위트 (얇음)', css: '"Sweet"' + SANS, face: 'sweet', r: 300, b: 500 },
     { id: 'sweet-m', name: '스위트 (중간)', css: '"Sweet"' + SANS, face: 'sweet', r: 500, b: 800 },

@@ -60,20 +60,27 @@ window.PM = window.PM || {};
 
   function blockEl(b) {
     const t = PM.TYPES[b.type], c = cell, gp = PM.state.gap * c / 40;
-    const e = el('div', 'block' + (PM.sel === b.id ? ' sel' : ''), {
-      left: b.x * c + gp / 2 + 'px', top: b.y * c + gp / 2 + 'px',
-      width: Math.max(4, b.w * c - gp) + 'px', height: Math.max(4, b.h * c - gp) + 'px',
-      borderRadius: PM.state.radius * c / 40 + 'px',
-      boxShadow: PM.state.shadow ? `${PM.state.shadow * c / 40}px ${PM.state.shadow * c / 40}px 0 ${PM.state.shadowColor || b.border}` : 'none',
-      background: b.fill, color: b.color,
-      border: (b.bw ? Math.max(1, b.bw * c / 40) : 0) + 'px solid ' + b.border
+    const W = Math.max(4, b.w * c - gp), H = Math.max(4, b.h * c - gp), rad = PM.state.radius * c / 40;
+    const bs = b.bs || 'solid', css = PM.cssBorder(bs), bub = !!t.bubble;
+    const sw = b.bw ? Math.max(1, b.bw * c / 40) : 0, shp = PM.state.shadow * c / 40, shc = PM.state.shadowColor || b.border;
+    const e = el('div', 'block' + (PM.sel === b.id ? ' sel' : '') + (bub ? ' bubble' : ''), {
+      left: b.x * c + gp / 2 + 'px', top: b.y * c + gp / 2 + 'px', width: W + 'px', height: H + 'px',
+      borderRadius: bub ? '0' : rad + 'px',
+      boxShadow: bub ? 'none' : bs === 'soft' ? `0 ${0.08 * c}px ${0.3 * c}px rgba(0,0,0,.16)` : PM.state.shadow ? `${shp}px ${shp}px 0 ${shc}` : 'none',
+      background: bub ? 'transparent' : b.fill, color: b.color,
+      border: (!bub && css ? sw : 0) + 'px solid ' + b.border
     });
     e.dataset.id = b.id;
     const fid = b.font || PM.state.font;
     e.style.fontFamily = PM.fontCss(fid);
     e.style.fontWeight = PM.fontWeight(fid, false);
     e.style.setProperty('--wb', PM.fontWeight(fid, true));
-    if (t.kind === 'text') e.appendChild(textInner(b));
+    if (bub) {
+      e.appendChild(PM.bubbleSvg(b, W, H, rad, sw, c, PM.state.shadow ? shp : 0, shc));
+      const body = PM.bubbleBody(b, W, H, c), tx = textInner(b);
+      Object.assign(tx.style, { position: 'absolute', left: body.x + 'px', top: body.y + 'px', width: body.w + 'px', height: body.h + 'px' });
+      e.appendChild(tx);
+    } else if (t.kind === 'text') e.appendChild(textInner(b));
     if (t.kind === 'image') e.appendChild(imgInner(b.imgKey, '100%', b));
     if (t.kind === 'timeline') e.appendChild(b.type === 'tl_h' ? tlH(b) : tlV(b));
     if (t.kind === 'color') {
@@ -83,6 +90,7 @@ window.PM = window.PM || {};
       b.colors.slice(0, b.count).forEach(col => bar.appendChild(el('i', null, { background: col })));
       e.appendChild(bar);
     }
+    if (!bub && !css) { const d = PM.decoSvg(b, W, H, rad, sw, c); if (d) e.appendChild(d); }
     if (PM.sel === b.id) e.appendChild(el('div', 'handle'));
     return e;
   }
@@ -122,6 +130,12 @@ window.PM = window.PM || {};
     } else {
       box.classList.add('empty');
       box.appendChild(el('span', null, { fontSize: Math.max(10, cell * 0.3) + 'px' }, '두 번 눌러서 이미지 추가'));
+    }
+    if (b && b.cap) {                                  // 구석 글자 (커미션 출처 등)
+      const k = cell / 40, p = b.capPos || 'br';
+      const cp = el('div', 'cap', { fontSize: (b.capSize || 9) * k + 'px', color: b.capColor || '#fff', background: b.capBg === false ? 'transparent' : 'rgba(0,0,0,.45)', padding: `${2 * k}px ${5 * k}px`, margin: 4 * k + 'px', borderRadius: 3 * k + 'px', maxWidth: `calc(100% - ${8 * k}px)` }, b.cap);
+      cp.style[p[0] === 't' ? 'top' : 'bottom'] = '0'; cp.style[p[1] === 'l' ? 'left' : 'right'] = '0';
+      box.appendChild(cp);
     }
     return box;
   }

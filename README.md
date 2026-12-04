@@ -13,6 +13,7 @@
 | `fonts.js` | 글꼴 목록 (여기에 한 줄씩 추가) |
 | `touch.js` | 확대/축소, 두 손가락 이동·확대 (모바일) |
 | `logo.svg`, `favicon.svg` | 상단 로고, 탭 아이콘 |
+| `borders.js` | 테두리 디자인, 말풍선 도형 |
 | `rich.js` | 텍스트 일부만 굵게·형광펜 |
 | `crop.js` | 이미지 자르기(확대·위치 조정) 창 |
 | `templates.js` | 스타일, 테마 색, 포인트 컬러 테마, 템플릿 |
@@ -26,7 +27,7 @@
 
 1. GitHub에서 **New repository**를 눌러 저장소를 만듭니다. (이름 예: `pairtle-maker`, Public)
 2. 저장소 화면에서 **uploading an existing file**을 누릅니다.
-3. 압축을 푼 폴더 안의 파일 15개(`index.html`부터 `README.md`까지)를 전부 끌어다 놓고 **Commit changes**를 누릅니다. 폴더째가 아니라 파일들이 저장소 맨 위에 보여야 합니다.
+3. 압축을 푼 폴더 안의 파일 16개(`index.html`부터 `README.md`까지)를 전부 끌어다 놓고 **Commit changes**를 누릅니다. 폴더째가 아니라 파일들이 저장소 맨 위에 보여야 합니다.
 4. **Settings → Pages**로 갑니다.
 5. **Branch**를 `main`, 폴더를 `/ (root)`로 고르고 **Save**를 누릅니다.
 6. 1~2분 뒤 `https://내아이디.github.io/pairtle-maker/` 주소로 열립니다.

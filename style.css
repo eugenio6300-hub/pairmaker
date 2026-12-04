@@ -247,3 +247,16 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0 6px; }
 
 .tgs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; }
 .tg.wide { width: auto; padding: 5px 10px; white-space: nowrap; font-weight: 500; }
+
+.img { position: relative; }
+.cap { position: absolute; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; box-sizing: border-box; }
+.block.bubble { overflow: visible; background: none; }
+.block.bubble.sel { outline-offset: 0; }
+.deco { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+.bsgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 10px; }
+.bsgrid button { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 8px 4px 6px; cursor: pointer; font: inherit; font-size: 11px; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.bsgrid button.on { border-color: var(--ink); color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.bsthumb { position: relative; width: 52px; height: 32px; background: #fff; border-radius: 6px; }
+.tails { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+.tails button { padding: 6px 2px; border: 1px solid var(--line); background: #fff; border-radius: 6px; font: inherit; font-size: 12px; cursor: pointer; }
+.tails button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
