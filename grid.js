@@ -4,16 +4,25 @@ window.PM = window.PM || {};
   const $ = id => document.getElementById(id);
   let cell = 40;
   PM.cell = () => cell;
+  PM.vs = 1;
+  PM.px = () => cell * PM.vs;                      // 칸 1개가 화면에서 차지하는 px
   PM.fs = (size) => size * cell / 40;            // 글자 크기를 칸 크기에 비례시킴 (내보내기와 같은 식)
 
   PM.layout = function () {
     const st = $('stage'), s = PM.state;
     const w = st.clientWidth - 32, h = st.clientHeight - 32;
-    const fit = Math.max(14, Math.floor(Math.min(w / s.cols, h / s.rows, 72)));
-    cell = Math.max(8, Math.round(fit * (PM.zoom || 1)));
-    const b = $('board');
+    // 확대/축소는 칸 크기를 바꾸지 않고, 고정 크기(칸 = 40px)로 그린 판 전체를 비율만 키우고 줄임 → 글자·테두리 비율이 항상 같음
+    const fit = Math.max(14, Math.min(w / s.cols, h / s.rows, 72));
+    cell = 40;
+    PM.vs = fit * (PM.zoom || 1) / cell;                   // 화면 배율 (칸 1개가 화면에서 cell*vs px)
+    const b = $('board'), bx = $('boardbox');
     b.style.width = s.cols * cell + 'px';
     b.style.height = s.rows * cell + 'px';
+    b.style.transform = 'scale(' + PM.vs + ')';
+    b.style.setProperty('--inv', 1 / PM.vs);
+    bx.style.width = s.cols * cell * PM.vs + 'px';
+    bx.style.height = s.rows * cell * PM.vs + 'px';
+    if (PM.updateRealPx) PM.updateRealPx();
     PM.paintBg();
   };
 
@@ -175,8 +184,8 @@ window.PM = window.PM || {};
   function cellAt(ev) {
     const r = boards().getBoundingClientRect();
     return {
-      x: Math.min(PM.state.cols - 1, Math.max(0, Math.floor((ev.clientX - r.left) / cell))),
-      y: Math.min(PM.state.rows - 1, Math.max(0, Math.floor((ev.clientY - r.top) / cell)))
+      x: Math.min(PM.state.cols - 1, Math.max(0, Math.floor((ev.clientX - r.left) / PM.px()))),
+      y: Math.min(PM.state.rows - 1, Math.max(0, Math.floor((ev.clientY - r.top) / PM.px())))
     };
   }
 

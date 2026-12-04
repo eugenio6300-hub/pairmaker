@@ -8,10 +8,10 @@ window.PM = window.PM || {};
   PM.setZoom = function (z, fx, fy) {
     z = Math.min(4, Math.max(0.5, z));
     const st = $('stage'), b = $('board');
-    const r = b.getBoundingClientRect(), old = PM.cell();
+    const r = b.getBoundingClientRect(), old = PM.px();
     const cx = (fx - r.left) / old, cy = (fy - r.top) / old;
-    PM.zoom = z; PM.layout(); PM.renderBlocks();
-    const n = b.getBoundingClientRect(), c = PM.cell();
+    PM.zoom = z; PM.layout();
+    const n = b.getBoundingClientRect(), c = PM.px();
     if (fx != null) { st.scrollLeft += n.left + cx * c - fx; st.scrollTop += n.top + cy * c - fy; }
     $('zoomVal').textContent = Math.round(z * 100) + '%';
   };
@@ -54,6 +54,6 @@ window.PM = window.PM || {};
 
     $('zoomIn').onclick = () => { const r = st.getBoundingClientRect(); PM.setZoom(PM.zoom * 1.25, r.left + r.width / 2, r.top + r.height / 2); };
     $('zoomOut').onclick = () => { const r = st.getBoundingClientRect(); PM.setZoom(PM.zoom / 1.25, r.left + r.width / 2, r.top + r.height / 2); };
-    $('zoomVal').onclick = () => { PM.zoom = 1; PM.layout(); PM.renderBlocks(); $('zoomVal').textContent = '100%'; st.scrollLeft = st.scrollTop = 0; };
+    $('zoomVal').onclick = () => { PM.zoom = 1; PM.layout(); $('zoomVal').textContent = '100%'; st.scrollLeft = st.scrollTop = 0; };
   };
 })(window.PM);

@@ -94,6 +94,13 @@ window.PM = window.PM || {};
     return g;
   }
 
+  // 글자 크기: 지금 화면에서 실제로 보이는 크기(px)를 알려 줌
+  PM.updateRealPx = function () {
+    const e = $('realpx'), b = PM.get(PM.sel);
+    if (!e || !b || b.size == null) return;
+    e.textContent = '지금 화면에서 약 ' + (b.size * PM.vs).toFixed(1) + 'px로 보여요. 확대·축소해도 페어틀 안의 비율은 그대로예요.';
+  };
+
   PM.renderInspector = function () {
     const box = $('inspector'); box.innerHTML = '';
     const b = PM.get(PM.sel);
@@ -139,6 +146,8 @@ window.PM = window.PM || {};
       box.appendChild(h('div', { class: 'tgs' }, [toggle(b, 'bold', 'B', 'b'), toggle(b, 'italic', 'I', 'i'), toggle(b, 'underline', 'U', 'u')]));
       box.appendChild(fontIn(b, 'font', '글꼴', true));
       box.appendChild(rangeIn(b, 'size', '글자 크기', 8, 72));
+      box.appendChild(h('p', { class: 'note', id: 'realpx' }));
+      PM.updateRealPx();
       spacingIn(box, b, 135);
       box.appendChild(colorIn(b, 'color', '글자 색'));
       const hl = h('input', { type: 'color', value: b.hl || '#ffec99' });   // 블록 전체 형광펜
